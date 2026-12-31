@@ -105,7 +105,8 @@ class TranslationRecipeGateTest(unittest.TestCase):
         ci = CI.read_text(encoding="utf-8")
         apk, limit = gate(ci)
         self.assertEqual("launcher/app/build/outputs/apk/release/app-release.apk", apk)
-        self.assertEqual(589824, limit)
+        # This fork's gate is 3 MB (upstream was 576 KB): media3 ExoPlayer for the video wallpaper.
+        self.assertEqual(3145728, limit)
         self.assertTrue(runs_on_pull_requests(ci),
                         "ci.yml's launcher job no longer runs on a pull request, so a translation PR "
                         "would not meet the gate docs/workflows/translation.md now points at")

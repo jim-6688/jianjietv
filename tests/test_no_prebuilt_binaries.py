@@ -33,6 +33,11 @@ BINARIES = (".apk", ".aab", ".so", ".aar", ".dex", ".class", ".jar", ".zip")
 # by design, so the rule passes it - and only it.
 WRAPPER = "gradle/wrapper/gradle-wrapper.jar"
 
+# This fork ships three ready-to-install APKs under releases/ (PROMPT.md): people with a TV but no build
+# environment install straight from the clone. Upstream's build-from-source rule stays in force for
+# everything else - contributions, add-ons, docs - and nothing outside releases/ is passed.
+RELEASES = "releases/"
+
 
 def tracked(root=ROOT):
     """Every path git has in its index, as a clone gets it; None when git is not installed."""
@@ -50,6 +55,8 @@ def problems(paths):
     out = []
     for path in paths:
         if path.endswith("/" + WRAPPER) or path == WRAPPER:
+            continue
+        if path.lower().startswith(RELEASES):
             continue
         for suffix in BINARIES:
             if path.lower().endswith(suffix):

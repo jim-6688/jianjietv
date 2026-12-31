@@ -1,0 +1,6 @@
+{
+ "tv": "Generic Chinese-brand Android TV or box, China",
+ "os": "Android TV / Android (varies by model)",
+ "brand": "Generic (China)",
+ "notes": "Starter list of the safe generic packages for Chinese Android TVs: tracking, ad and recommendation services commonly preinstalled across brands, verified safe to disable on the sets behind the other zh-cn examples; brand-specific packages live in each brand folder, commented out until verified on the real TV"
+}

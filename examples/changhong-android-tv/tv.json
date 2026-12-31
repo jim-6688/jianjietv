@@ -1,0 +1,6 @@
+{
+ "tv": "Changhong (长虹) Android TV sets and boxes, China",
+ "os": "Android TV (varies by model)",
+ "brand": "Changhong",
+ "notes": "Starter list, not yet verified on a real set: the generic part comes from zh-cn-generic-android-tv (verified safe there); every Changhong-specific package is commented out until its package name is confirmed on the real TV. Follow PROMPT.md: back up first, disable in small batches, keep what the family uses"
+}

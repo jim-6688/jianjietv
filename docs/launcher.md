@@ -61,17 +61,22 @@ Click **Settings** for the TV's own settings. Hold OK on it for its menu:
 
 The launcher's own page has these rows, top to bottom:
 
-- **Reorder apps**, only with `launcher_settings_button`, the same as the menu's.
-- **Show IP** prints the LAN and WAN IP lines in the top bar. Off by default, when the bar shows the
-  broadband ISP name (read from the public-IP echo service) and the connection type instead.
-- **App count** 3, 4, 5, 6, 7 or 8, the number of dock slots and how many apps the Home shows.
+- **Show internal &amp; external IP** prints the LAN and WAN IP lines in the top bar. Off by default, when
+  the bar shows the broadband ISP name (read from the public-IP echo service) and the connection type
+  instead.
+- **Signal source** opens the TV's HDMI/tuner input picker, the same page the remote's input key shows.
+- **Film sources** opens the source list in the same drawer: pick a source for the film app, or scan the
+  QR code with a phone on the same Wi-Fi to switch it or add a custom URL. A `.py` uploaded from the
+  phone is a config source in its own right: it goes **above every built-in source** (newest upload
+  first) and Home switches to it automatically. The small LAN server stays up for the whole Home
+  process, so that address still works after the drawer is closed.
+- **System settings** opens the TV's own settings app (the same page the menu's **TV system settings**
+  row opens).
+
+The rest of the picture, wallpaper and clock choices live in the settings drawer and the theme instead:
+
 - **Background opacity** 100%, 70%, 50% or 30%, which also sets the top bar, the weather card and this
   drawer's own panel (`dock_opacity`; 30 when a theme names nothing).
-- **Clock**: **System** follows the TV's 12- or 24-hour setting; **12-hour** or **24-hour** sets the launcher's
-  clocks (Home and the clock screensaver) to that, whatever the TV uses (`clock_format` in a theme).
-- **Wallpaper**: one picture from the theme's collection (or its `wallpaper.jpg`), **None**, or **Theme
-  default**. A pick holds that picture and stops the rotation until you choose Theme default, press
-  Follow theme, or push the theme again.
 - **Rotation interval**: **1 hour**, **1 day**, or **Theme**. Picks how often a rotating collection changes
   picture, and with **360 wallpapers** on, how often a new batch is fetched (following the theme keeps the
   old 6-hour throttle). A theme sets the same thing with `wallpaper_rotation_minutes`.
@@ -87,11 +92,6 @@ The launcher's own page has these rows, top to bottom:
 - **Wallpaper favourites** opens the saved pictures: pick one to hold it on screen, long-press one to
   remove it, or turn on **Favourites only** to rotate through the saved pictures alone. Either choice
   outranks the theme, the Apple stills and 360, and **Follow theme** clears both.
-- **Film sources** opens the source list in the same drawer: pick a source for the film app, or scan the
-  QR code with a phone on the same Wi-Fi to switch it or add a custom URL. A `.py` uploaded from the
-  phone is a config source in its own right: it goes **above every built-in source** (newest upload
-  first) and Home switches to it automatically. The small LAN server stays up for the whole Home
-  process, so that address still works after the drawer is closed.
 - **Films** (top-bar pill) opens the content page, a full-screen wall of real posters from Douban's public
   subject collections (`movie_showing`, `tv_hot`, `tv_animation`, …), cached per collection. Cards show the
   Douban title, subtitle/rating and cover. Tapping a card passes the **title**, not the category, to

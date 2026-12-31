@@ -1,0 +1,6 @@
+{
+ "tv": "Whaley (微鲸) Android TV sets, China",
+ "os": "Android TV (Whaley OS)",
+ "brand": "Whaley",
+ "notes": "Starter list, not yet verified on a real set: the generic part is verified safe; every Whaley-specific package (mostly com.whaley.*) is commented out until confirmed on the real TV"
+}

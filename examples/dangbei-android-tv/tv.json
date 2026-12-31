@@ -1,0 +1,6 @@
+{
+ "tv": "Dangbei (当贝) projectors and TV boxes, China",
+ "os": "Android (Dangbei OS)",
+ "brand": "Dangbei",
+ "notes": "Starter list, not yet verified on a real device: the generic part is verified safe; every Dangbei-specific package is commented out until confirmed. Dangbei firmware also blocks third-party installs; this list does not touch that mechanism"
+}

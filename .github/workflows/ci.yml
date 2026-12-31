@@ -70,4 +70,7 @@ jobs:
         run: |
           size=$(stat -c %s launcher/app/build/outputs/apk/release/app-release.apk)
           echo "release APK: $((size / 1024)) KB"
-          test "$size" -lt 589824 || { echo "APK is over 576 KB; the launcher targets 1 GB TVs, keep it small"; exit 1; }
+          # Upstream's gate was 576 KB (plain Java, no media). This fork adds media3 ExoPlayer for the
+          # streaming video wallpaper, which alone brings ~1.7 MB of shrunk code; 3 MB still fits a 1 GB
+          # TV and keeps the gate meaningful: new features must not balloon the APK past that.
+          test "$size" -lt 3145728 || { echo "APK is over 3 MB; the launcher targets 1 GB TVs, keep it small"; exit 1; }

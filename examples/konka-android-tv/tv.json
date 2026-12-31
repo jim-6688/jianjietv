@@ -1,0 +1,6 @@
+{
+ "tv": "Konka (康佳) Android TV sets and boxes, China",
+ "os": "Android TV (varies by model)",
+ "brand": "Konka",
+ "notes": "Starter list, not yet verified on a real set: the generic part is verified safe; every Konka-specific package is commented out until confirmed. com.konka.livelauncher is the stock HOME: install and set the new launcher as Home before disabling it, or the Home guard skips it on its own"
+}
