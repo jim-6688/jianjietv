@@ -37,6 +37,7 @@ public final class FilmSourcesActivity extends Activity {
         current = findViewById(R.id.sourceCurrent);
         showCurrent();
         new SourceScanView(this, root, this::showCurrent);
+        FilmAggSection.bind(this, root);
         TextView first = buildChips(findViewById(R.id.sourceList), FilmSources.all(this), false);
         TextView firstLive = buildChips(findViewById(R.id.liveSourceList), FilmSources.allLive(this), true);
         // 面板根节点自身可聚焦会抢走焦点，导致遥控方向键没反应；进面板就把焦点放到第一个源上。

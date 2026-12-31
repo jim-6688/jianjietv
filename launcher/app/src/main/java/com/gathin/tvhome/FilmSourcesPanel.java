@@ -44,6 +44,7 @@ final class FilmSourcesPanel {
         showCurrent();
         // 手机扫码配置：起一个局域网小服务，把地址画成二维码贴在顶部。
         new SourceScanView(a, view, this::showCurrent);
+        FilmAggSection.bind(a, view);
         first = buildChips(view.findViewById(R.id.sourceList), FilmSources.all(a), false);
         TextView firstLive = buildChips(view.findViewById(R.id.liveSourceList), FilmSources.allLive(a), true);
         if (first == null) first = firstLive;

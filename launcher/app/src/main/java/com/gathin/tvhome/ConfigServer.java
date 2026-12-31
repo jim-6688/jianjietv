@@ -28,7 +28,10 @@ import java.util.Map;
  *   <li>{@code POST /apply}：切到选中的源（或刚填的自定义地址），走 {@link FilmSourceSwitcher}；</li>
  *   <li>{@code POST /upload}：收一个 .py 存到 {@code files/py/}，把它置顶为最高优先级的配置源，
  *       并自动让影视 App 切过去；</li>
- *   <li>{@code GET /py/<名字>}：把上传的 py 原样提供给影视 App。</li>
+ *   <li>{@code GET /py/<名字>}：把上传的 py 原样提供给影视 App；</li>
+ *   <li>{@code GET /agg/vod}：把聚合配置（{@link FilmSourceAggregator} 生成的文件）提供给影视 App；
+ *   </li>
+ *   <li>{@code GET /live/4k.m3u}：内置的 4K 超高清直播清单（{@link Live4k}）。</li>
  * </ul>
  *
  * <p>服务随桌面进程常驻：上传的 py 就是影视 App 的配置地址，设置页关掉也不能让这个地址 404。
@@ -94,6 +97,19 @@ final class ConfigServer {
         ConfigServer server = live;
         if (host == null || server == null || !server.running) return null;
         return FilmSources.pyUrl(host, server.port, name);
+    }
+
+    /** 常驻服务对外提供某个路径的地址（http://电视IP:端口/路径）；服务没起来或没局域网地址时为 null。 */
+    static String sourceUrl(String path) {
+        String host = localHost();
+        ConfigServer server = live;
+        if (host == null || server == null || !server.running) return null;
+        return "http://" + host + ":" + server.port + path;
+    }
+
+    /** 聚合源的地址（http://电视IP:端口/agg/vod）；服务没起来或没有局域网地址时返回 null。 */
+    static String aggUrl() {
+        return sourceUrl(FilmSourceAggregator.AGG_PATH);
     }
 
     /** 设置页关掉时只注销自己的监听，服务继续常驻。 */
@@ -185,6 +201,7 @@ final class ConfigServer {
             if (parts.length < 2) return;
             String method = parts[0].toUpperCase(Locale.ROOT);
             String target = parts[1];
+            android.util.Log.i("FilmAgg", "req " + method + " " + target);
             Map<String, String> headers = new LinkedHashMap<>();
             String line;
             while ((line = readLine(in)) != null && !line.isEmpty()) {
@@ -204,6 +221,10 @@ final class ConfigServer {
                 receiveUpload(out, headers, body);
             } else if ("GET".equals(method) && path.startsWith("/py/")) {
                 servePy(out, path.substring(4));
+            } else if ("GET".equals(method) && path.equals(FilmSourceAggregator.AGG_PATH)) {
+                serveAgg(out);
+            } else if ("GET".equals(method) && path.equals(Live4k.PATH)) {
+                send(out, 200, "audio/x-mpegurl; charset=utf-8", Live4k.m3u());
             } else if ("GET".equals(method) && (path.equals("/") || path.isEmpty())) {
                 send(out, 200, "text/html; charset=utf-8", page(null));
             } else {
@@ -348,6 +369,27 @@ final class ConfigServer {
             }
         }
         send(out, 200, "text/plain; charset=utf-8", bytes);
+    }
+
+    /** 影视 App 来取聚合配置：files/agg_vod.json 原样返回；还没生成过时给出可读的 404 提示。 */
+    private void serveAgg(OutputStream out) throws IOException {
+        File file = FilmSources.aggFile(app);
+        android.util.Log.i("FilmAgg", "serveAgg " + file.getAbsolutePath() + " exists=" + file.isFile()
+                + " len=" + (file.isFile() ? file.length() : -1));
+        if (!file.isFile()) {
+            send(out, 404, "text/plain; charset=utf-8", "聚合源还没有生成，先在电视上选择成员源并生成");
+            return;
+        }
+        byte[] bytes = new byte[(int) file.length()];
+        try (InputStream in = new java.io.FileInputStream(file)) {
+            int read = 0;
+            while (read < bytes.length) {
+                int n = in.read(bytes, read, bytes.length - read);
+                if (n < 0) break;
+                read += n;
+            }
+        }
+        send(out, 200, "application/json; charset=utf-8", bytes);
     }
 
     private void notifyListener(String message) {

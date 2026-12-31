@@ -107,6 +107,85 @@
                 android:orientation="vertical"
                 android:visibility="gone" />
 
+            <!-- 聚合源：多份点播配置合并成一份（成员多选 + 网盘源开关），由常驻服务本地托管。
+                 生成前整块隐藏（FilmAggSection 按条件展开）。 -->
+            <LinearLayout
+                android:id="@+id/aggBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="聚合源"
+                    android:textColor="#FFEAD9B2"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/aggSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:textColor="#FFACB8C1"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/aggToggle"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/settings_choice_bg"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="选择成员源 ▸"
+                    android:textColor="#FFFFFFFF"
+                    android:textSize="15sp" />
+
+                <LinearLayout
+                    android:id="@+id/aggMemberList"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/aggGo"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/settings_choice_bg"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:gravity="center"
+                    android:text="生成聚合源并切换"
+                    android:textColor="#FFEAD9B2"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/aggPanRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/settings_choice_bg"
+                    android:focusable="true"
+                    android:clickable="true"
+                    android:gravity="center_vertical"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp"
+                    android:text="网盘源：自动屏蔽"
+                    android:textColor="#FFACB8C1"
+                    android:textSize="15sp" />
+            </LinearLayout>
+
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

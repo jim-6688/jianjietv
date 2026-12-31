@@ -27,25 +27,41 @@ final class FilmSources {
     /** 最新上传、要置顶的 py 文件名。 */
     private static final String KEY_PRIORITY_PY = "priority_py";
 
-    /** 内置点播源：{显示名, 配置地址}。顺序即面板里的排列顺序，前两条是主接口（2026-12-31 实测可用）。 */
+    /**
+     * 内置点播源：{显示名, 配置地址}。顺序即面板里的排列顺序。
+     * 前三条是 2026-12-31 从 TVBox 接口清单里筛出的单源，随后是两条多仓（配置内自带仓列表），
+     * 最后保留一条曾经实测可用的单源。饭太硬官方地址已稳定返回占位 JPEG，不再列入内置。
+     */
     static final String[][] BUILT_IN = {
-            {"饭太硬", "http://www.xn--sss604efuw.net/tv"},
-            {"肥猫", "http://hello.xn--z7x900a.net"},
+            {"嗷呜", "https://9763.kstore.vip/aowu.json"},
+            {"肥猫", "https://www.ls660.com/TV/feimao.json"},
+            {"挺好", "https://ztha.top/TVBox/thdjk.json"},
+            {"好月多仓", "http://www.haoyue.website:18080/multi.json"},
+            {"游魂多仓", "https://www.iyouhun.com/tv/dc"},
             {"唐三/王二小", "https://9280.kstore.vip/aiwex.json"},
-            {"嗷呜备用2", "https://9763.kstore.vip/aowu.json"},
-            {"yoursmile66/XC", "https://gh-proxy.org/https://raw.githubusercontent.com/yoursmile66/TVBox/refs/heads/main/XC.json"},
     };
 
-    /** 内置直播源：与点播源分开维护，互不影响。 */
+    /**
+     * 内置直播源：与点播源分开维护，互不影响。2026-12-31 直播清单实测筛出的五条。
+     * 另有 {@link Live4k} 的 4K 超高清清单，由常驻服务提供、在 {@link #allLive} 里置顶。
+     */
     static final String[][] LIVE_BUILT_IN = {
-            {"嗷呜直播订阅", "https://9763.kstore.vip/aowu.json"},
-            {"唐三直播订阅", "https://9280.kstore.vip/aiwex.json"},
-            {"Kimentanm IPTV", "https://down.nigx.cn/raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"},
+            {"王子多情直播", "http://wangziduoqing.cn/yuan/zb.txt"},
+            {"8.138.7.223 直播", "http://8.138.7.223/live.txt"},
+            {"91直播", "https://91zhibo.net/iptv/live.m3u"},
+            {"直播电视", "https://live.zbds.top/tv/iptv4.m3u"},
+            {"游魂直播", "https://www.iyouhun.com/tv/zb"},
     };
 
     private static final String PREFS = "film_sources";
     private static final String KEY_CUSTOM = "custom";
     private static final String KEY_CUSTOM_LIVE = "custom_live";
+    /** 聚合源的成员（name+url 数组），与自定义源分开存。 */
+    private static final String KEY_AGG_MEMBERS = "agg_members";
+    /** 聚合时是否保留网盘站点；默认 false = 自动屏蔽。 */
+    private static final String KEY_ALLOW_PAN = "allow_pan";
+    /** 聚合配置落盘文件名，ConfigServer 以 /agg/vod 提供。 */
+    private static final String AGG_FILE = "agg_vod.json";
     /** py 文件放这里，和 SharedPreferences 分开放，文件选择器/网页下载都能直接看到。 */
     private static final String PY_DIR = "py";
 
@@ -53,7 +69,7 @@ final class FilmSources {
     }
 
     /**
-     * 全部源：上传的 py 优先级最高（最新上传的排第一），其次内置源，最后扫码加的自定义源。
+     * 全部源：聚合源（生成过就置顶）→ 上传的 py（最新在上）→ 内置源 → 扫码加的自定义源。
      * py 的地址由常驻的 {@link ConfigServer} 提供；没连局域网时拿不到地址，就先不列出来。
      */
     static List<String[]> all(Context ctx) {
@@ -65,7 +81,11 @@ final class FilmSources {
             if (file.getName().equals(priority)) py.add(0, source);   // 最新上传的置顶
             else py.add(source);
         }
-        return order(py, new ArrayList<>(Arrays.asList(BUILT_IN)), custom(ctx));
+        List<String[]> list = order(py, new ArrayList<>(Arrays.asList(BUILT_IN)), custom(ctx));
+        // 聚合源置顶：生成过（文件在）且常驻服务在跑才有地址，否则列一个 404 的条目没有意义。
+        String agg = ConfigServer.aggUrl();
+        if (agg != null && aggFile(ctx).isFile()) addUnique(list, new String[]{"聚合源", agg});
+        return list;
     }
 
     /** 纯合并：py → 内置 → 自定义，按地址去重。抽出来方便 JVM 单测锁住优先级。 */
@@ -83,9 +103,14 @@ final class FilmSources {
         list.add(source);
     }
 
-    /** 全部直播源：内置直播源 + 单独维护的自定义直播源（不含点播 py）。 */
+    /** 全部直播源：4K 超高清（置顶）→ 内置直播源 → 单独维护的自定义直播源（不含点播 py）。 */
     static List<String[]> allLive(Context ctx) {
-        return order(new ArrayList<>(), new ArrayList<>(Arrays.asList(LIVE_BUILT_IN)), customLive(ctx));
+        List<String[]> list = order(new ArrayList<>(), new ArrayList<>(Arrays.asList(LIVE_BUILT_IN)),
+                customLive(ctx));
+        // 4K 清单由常驻服务提供，服务没起来时拿不到地址，就不列出来，避免给出一个 404 的条目。
+        String live4k = Live4k.url();
+        if (live4k != null) list.add(0, new String[]{Live4k.NAME, live4k});
+        return list;
     }
 
     /** 扫码加进来的自定义点播源，顺序即添加顺序。 */
@@ -166,6 +191,42 @@ final class FilmSources {
         int colon = s.indexOf(':');
         if (colon >= 0) s = s.substring(0, colon);
         return s.isEmpty() ? "自定义源" : s;
+    }
+
+    // ---- 聚合源 ---------------------------------------------------------------------------
+
+    /** 聚合配置落盘位置；存在即代表生成过，ConfigServer 的 /agg/vod 服务它。 */
+    static File aggFile(Context ctx) {
+        return new File(ctx.getFilesDir(), AGG_FILE);
+    }
+
+    /** 聚合成员（内置 + 自定义点播源里选的），顺序即合并顺序。 */
+    static List<String[]> aggMembers(Context ctx) {
+        return readCustom(ctx, KEY_AGG_MEMBERS);
+    }
+
+    /** 保存聚合成员；只收 http/https 地址，返回是否保存成功。 */
+    static boolean setAggMembers(Context ctx, List<String[]> members) {
+        List<String[]> clean = new ArrayList<>();
+        for (String[] member : members) {
+            if (member == null || member.length < 2) continue;
+            String url = member[1] == null ? "" : member[1].trim();
+            if (!url.startsWith("http://") && !url.startsWith("https://")) continue;
+            String name = member[0] == null ? "" : member[0].trim();
+            clean.add(new String[]{name.isEmpty() ? hostOf(url) : name, url});
+        }
+        if (clean.isEmpty()) return false;
+        saveCustom(ctx, KEY_AGG_MEMBERS, clean);
+        return true;
+    }
+
+    /** 聚合时是否保留网盘站点；默认 false = 自动屏蔽。 */
+    static boolean allowPan(Context ctx) {
+        return prefs(ctx).getBoolean(KEY_ALLOW_PAN, false);
+    }
+
+    static void setAllowPan(Context ctx, boolean allow) {
+        prefs(ctx).edit().putBoolean(KEY_ALLOW_PAN, allow).apply();
     }
 
     // ---- 上传的 py ---------------------------------------------------------------------------

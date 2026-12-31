@@ -87,8 +87,38 @@ final class FilmSourceSwitcher {
 
     /**
      * 切到指定源：同步 TVBox 的设置页，并让智能影视通过本地服务换源。回调在主线程执行。
+     * 聚合源地址先在后台重新生成聚合文件（成员源可能有更新），无论成败都继续切——
+     * 生成失败时旧文件还在，ConfigServer 仍有内容可给。
      */
     static void switchTo(Context ctx, String name, String url, Callback cb) {
+        Context app = ctx.getApplicationContext();
+        if (FilmSourceAggregator.isAggUrl(url)) {
+            new Thread(() -> {
+                // 聚合源：先在后台重新生成聚合文件（成员源可能有更新）。
+                final FilmSourceAggregator.Report rep = FilmSourceAggregator.regenerate(app);
+                if ((rep == null || rep.error != null) && !FilmSources.aggFile(app).isFile()) {
+                    // 从没成功生成过：切过去只会让影视拉到一个 404，直接报失败不切。
+                    final String reason = rep == null ? "未知错误" : rep.error;
+                    new Handler(Looper.getMainLooper()).post(
+                            () -> cb.onDone(false, "聚合源生成失败：" + reason));
+                    return;
+                }
+                // 有旧文件时照常切，提示里说明这次有没有刷新成功。
+                doSwitch(ctx, name, url, (ok, message) -> {
+                    String text;
+                    if (rep == null) text = message;
+                    else if (rep.error != null) text = message + "（本次刷新失败：" + rep.error + "）";
+                    else text = message + "；" + rep.summary();
+                    cb.onDone(ok, text);
+                });
+            }, "agg-refresh-switch").start();
+            return;
+        }
+        doSwitch(ctx, name, url, cb);
+    }
+
+    /** 普通源的切换主体；聚合源先走上面的重新生成。 */
+    private static void doSwitch(Context ctx, String name, String url, Callback cb) {
         Context app = ctx.getApplicationContext();
         prefs(app).edit().putString(KEY_NAME, name).putString(KEY_URL, url).apply();
         Handler main = new Handler(Looper.getMainLooper());
