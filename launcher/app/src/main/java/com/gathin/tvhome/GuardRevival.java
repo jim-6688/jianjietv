@@ -19,6 +19,7 @@ public class GuardRevival extends NotificationListenerService {
 
     @Override
     public void onListenerConnected() {
+        AdbKeep.start(this);
         UserManager users = getSystemService(UserManager.class);
         if (users != null && !users.isUserUnlocked()) {
             if (unlocked != null) return;
@@ -26,6 +27,7 @@ public class GuardRevival extends NotificationListenerService {
                 @Override
                 public void onReceive(Context context, Intent intent) {
                     stopWaiting();
+                    AdbKeep.start(GuardRevival.this);
                     GuardKeep.ensureHomeKey(GuardRevival.this);
                 }
             };

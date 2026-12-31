@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">主屏幕</string>
     <string name="inputs">输入源</string>
+    <string name="signal_source">信号源</string>
     <string name="wifi">无线网络</string>
     <string name="settings">设置</string>
     <string name="home_settings">选择默认桌面</string>
@@ -37,6 +38,11 @@
     <string name="wallpaper_interval_theme">跟随主题</string>
     <string name="wallpaper_interval_needs_pictures">还没有可轮换的壁纸：请打开 360 壁纸，或使用带 wallpapers/ 目录的主题。</string>
     <string name="film_sources">影视源</string>
+    <string name="system_settings">系统设置</string>
+    <string name="show_ip">显示内网 / 外网 IP</string>
+    <string name="settings_group_wallpaper">壁纸喜好</string>
+    <string name="settings_group_desktop">桌面设置</string>
+    <string name="settings_group_more">更多设置</string>
     <string name="film_hub">影视</string>
     <string name="film_app_missing">未安装影视 App</string>
     <string name="film_sources_hint">点一下即切换影视 App 的源 · 返回键关闭</string>
@@ -93,6 +99,8 @@
     <string name="input_key_service_description">按下遥控器的“输入”键时打开输入源切换器。</string>
     <string name="home_key_name">主页键</string>
     <string name="home_key_description">让遥控器的主页键打开此桌面。</string>
+    <string name="tvbox_sync_name">TVBox 源同步</string>
+    <string name="tvbox_sync_description">切换影视源时自动同步 TVBox 的配置地址，不接管遥控器按键。</string>
     <string name="card_prompt_title">来自 %1$s 的新卡片</string>
     <string name="card_prompt_body">%1$s 可以在主屏幕显示卡片。保持隐藏时，应用的普通图标保持不变。</string>
     <string name="card_prompt_names">卡片名为“%1$s”，应用为“%2$s”。</string>
@@ -202,4 +210,24 @@
     <string name="wallpaper_favorites_hint">选一项设为固定壁纸 · 长按移除 · 返回键关闭</string>
     <string name="wallpaper_favorites_grid_hint">点缩略图设为固定壁纸 · 长按移除</string>
     <string name="wallpaper_favorite_video_item">动态 · %1$s</string>
+    <string name="replace_app_title">替换应用</string>
+    <string name="replace_app_hint">选择本地应用替换「%1$s」</string>
+    <string name="replace_app_dock">程序坞位置</string>
+    <string name="replace_app_home">主屏幕位置</string>
+    <string name="replace_app_tip">确定 选择替换 · 返回 取消</string>
+    <string name="replace_app_current">当前卡位</string>
+    <string name="replace_app_same">已是当前应用</string>
+    <string name="replace_app_empty">未找到可替换的本地应用</string>
+    <string name="replace_app_done">已替换应用</string>
+    <!-- 影视操作页：菜单键在影视等内容 Tab 打开 -->
+    <string name="film_ops_title">影视操作</string>
+    <string name="film_ops_section_vod">点播源</string>
+    <string name="film_ops_section_live">直播源</string>
+    <string name="film_ops_section_actions">操作</string>
+    <string name="film_ops_current">当前</string>
+    <string name="film_ops_add">添加源</string>
+    <string name="film_ops_search">综合搜索</string>
+    <string name="film_ops_switch_ok">已切换到 %1$s</string>
+    <string name="film_ops_switch_fail">切换失败，请确认领先影视可用</string>
+    <string name="film_ops_empty">暂无源</string>
 </resources>

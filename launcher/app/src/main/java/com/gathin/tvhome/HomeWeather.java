@@ -11,6 +11,7 @@ import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -21,13 +22,16 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 领先TV 首页天气：中国天气网实况 + 3 天预报，免 Key（只需把城市编码写入本应用
- * files/weather.txt，例如 "101210101"）。与 photo-screensaver 的 Weather 同源逻辑，
- * 但独立成类，供桌面首页大标签调用。只在首页显示期间按需取数，由调用方在后台线程调用，
- * 不会在主线程联网。取不到时返回 null，调用方隐藏标签即可。
+ * 领先桌面首页天气：免 Key 的 itboy 天气接口，同一城市编码同时提供实况与 3 天预报
+ * （只需把城市编码写入本应用 files/weather.txt，例如 "101010100"）。
+ * 中国天气网 sk_2d 实况接口自 2026-12 起返回 403，故实况与预报统一改走 itboy。
+ * 只在首页显示期间按需取数，由调用方在后台线程调用，不会在主线程联网。
+ * 取不到时返回 null，调用方隐藏标签即可。
  */
 final class HomeWeather {
     private static final String TAG = "HomeWeather";
+    /** 默认城市码：河北邯郸大名（101091005），缺失 weather.txt 时自动写回，免用户选择。 */
+    private static final String DEFAULT_CITY = "101091005";
     private static final long TIMEOUT_MS = 8_000;
     private static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
             + "(KHTML, like Gecko) Chrome/120.0 Safari/537.36";
@@ -49,18 +53,32 @@ final class HomeWeather {
         }
     }
 
-    /** 读取本应用 files/weather.txt 里的城市编码；无则返回 null。 */
+    /** 读取本应用 files/weather.txt 里的城市编码；缺失或无效时自动写回默认城市码，全自动无需用户选择。 */
     static String readCity(Context context) {
         File f = new File(context.getExternalFilesDir(null), "weather.txt");
-        if (!f.exists()) return null;
-        try (BufferedReader r = new BufferedReader(
-                new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
-            String line = r.readLine();
-            if (line == null) return null;
-            String[] parts = line.trim().split("\\s+");
-            return parts.length > 0 && parts[0].matches("\\d{6,12}") ? parts[0] : null;
+        try {
+            if (!f.exists()) {
+                File dir = f.getParentFile();
+                if (dir != null) dir.mkdirs();
+                try (FileWriter w = new FileWriter(f)) {
+                    w.write(DEFAULT_CITY);
+                }
+                return DEFAULT_CITY;
+            }
+            try (BufferedReader r = new BufferedReader(
+                    new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8))) {
+                String line = r.readLine();
+                if (line != null) {
+                    String[] parts = line.trim().split("\\s+");
+                    if (parts.length > 0 && parts[0].matches("\\d{6,12}")) return parts[0];
+                }
+            }
+            try (FileWriter w = new FileWriter(f)) {
+                w.write(DEFAULT_CITY);
+            }
+            return DEFAULT_CITY;
         } catch (Exception e) {
-            return null;
+            return DEFAULT_CITY;
         }
     }
 
@@ -69,12 +87,15 @@ final class HomeWeather {
         String id = readCity(context);
         if (id == null) return null;
         try {
-            JSONObject sk = skObject(get("https://d1.weather.com.cn/sk_2d/" + id + ".html"));
-            Object raw = sk.opt("temp");
-            if (raw == null) throw new JSONException("no temp");
+            JSONObject root = new JSONObject(get("http://t.weather.itboy.net/api/weather/city/" + id));
+            JSONObject data = root.getJSONObject("data");
+            Object raw = data.opt("wendu");
+            if (raw == null) throw new JSONException("no wendu");
             int temp = (int) Math.round(Double.parseDouble(String.valueOf(raw).trim()));
-            String city = sk.optString("cityname", sk.optString("city", ""));
-            String condition = sk.optString("weather", "");
+            JSONObject cityInfo = root.optJSONObject("cityInfo");
+            String city = cityInfo != null ? cityInfo.optString("city", "") : "";
+            JSONArray arr = data.optJSONArray("forecast");
+            String condition = arr != null && arr.length() > 0 ? arr.getJSONObject(0).optString("type", "") : "";
             return new Snapshot(city, temp, glyphCn(condition), condition);
         } catch (Exception e) {
             Log.w(TAG, "snapshot() failed for city " + id + ": " + e);

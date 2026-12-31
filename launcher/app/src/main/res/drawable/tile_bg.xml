@@ -1,13 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark frosted glass behind a big app card (or a banner with transparent parts): a deep charcoal
-     gradient with a soft rim, so the white in-card name stays legible over bright wallpapers.
+<!-- 应用卡底：深暖黑渐变贴桌面暗红金主题（原深蓝黑不搭），细描边只做轮廓（聚焦态由金色玻璃高亮负责）。
      The 24dp radius matches AppAdapter.cornerRadius and the outline clip. -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
         android:angle="270"
-        android:startColor="#DE0B1119"
-        android:centerColor="#C20B1119"
-        android:endColor="#A50B1119" />
-    <stroke android:width="1dp" android:color="#3DFFFFFF" />
+        android:startColor="#E6171210"
+        android:centerColor="#CC120F0D"
+        android:endColor="#A50F0C0B" />
+    <stroke android:width="1dp" android:color="#2EFFFFFF" />
     <corners android:radius="24dp" />
 </shape>

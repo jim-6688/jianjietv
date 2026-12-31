@@ -2,9 +2,9 @@
 <!-- A big 16:9 app card. Width and height are set from the grid in AppAdapter.onCreateViewHolder.
      The card is the app itself: a TV banner (also 16:9) is shown whole with fitCenter, so it fills
      the card exactly - no black bars, no cropping, no stretching. Apps without a banner get a large
-     icon centred on a tinted card. Banner cards carry no caption and no scrim; the name sits in the
-     line under the card (shown on focus, or always with always_show_names). Only icon tiles print
-     their name inside. -->
+     icon centred on a tinted card. 名字统一常驻卡内底部（L2 粗体白字）：banner 卡压一层底部渐变
+     遮罩（banner_scrim）保证可读，不再是「聚焦才在卡下见名」。uniform 纯净模式仍全部隐藏，
+     卡下 name 行只服务 uniform 与 dock_show_names 配置。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
@@ -29,6 +29,14 @@
             android:scaleType="fitCenter"
             android:contentDescription="@null" />
 
+        <!-- banner 卡的底部渐变遮罩：名字常驻后在亮色横幅上保住对比度。 -->
+        <View
+            android:id="@+id/scrim"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/banner_scrim"
+            android:visibility="gone" />
+
         <!-- AppAdapter sizes this to 50% of the card height. fitCenter keeps the aspect ratio: an app
              icon stretched to fill a square slot was what made the big icons look distorted. -->
         <ImageView
@@ -49,12 +57,13 @@
             android:paddingStart="18dp"
             android:paddingEnd="18dp"
             android:paddingBottom="10dp"
-            android:gravity="start|bottom"
+            android:gravity="center_horizontal|bottom"
             android:singleLine="true"
             android:ellipsize="end"
             android:textColor="#FFFFFFFF"
-            android:textSize="16sp"
+            android:textSize="20sp"
             android:fontFamily="@string/font_medium"
+            android:textStyle="bold"
             android:letterSpacing="0.01"
             android:shadowColor="#99000000"
             android:shadowDx="0"
@@ -66,7 +75,7 @@
     <TextView
         android:id="@+id/name"
         android:layout_width="320dp"
-        android:layout_height="18dp"
+        android:layout_height="20dp"
         android:layout_gravity="center_horizontal|top"
         android:layout_marginTop="184dp"
         android:includeFontPadding="false"
@@ -76,7 +85,7 @@
         android:alpha="0"
         android:translationY="-6dp"
         android:textColor="#F2FFFFFF"
-        android:textSize="13sp"
+        android:textSize="15sp"
         android:fontFamily="@string/font_medium"
         android:letterSpacing="0.02" />
 </FrameLayout>

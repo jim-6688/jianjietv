@@ -46,6 +46,12 @@ final class SettingsController {
         void reorder();
 
         void openSources();
+
+        /** 打开系统的信号源切换菜单（HDMI / AV / 电视直播）。 */
+        void openInputs();
+
+        /** 打开电视原生系统设置。 */
+        void openSystemSettings();
     }
 
     private final Host host;
@@ -59,6 +65,7 @@ final class SettingsController {
     /** 当前生效的透明度（可能来自主题），点击同一档时不重复写预置。 */
     private int dockOpacity;
     private LinearLayout wallpaperInline;
+    private TextView showIpChoice;
     private TextView wallpaperFavoritesText;
     private LinearLayout wallpaperFavoritesGrid;
     /** 缩略图按显示顺序排好；重建后把焦点还给原来聚焦的那一格。 */
@@ -120,8 +127,19 @@ final class SettingsController {
         wallpaperInline = view.findViewById(R.id.wallpaperInline);
         wallpaperFavoritesText = view.findViewById(R.id.wallpaperFavoritesText);
         wallpaperFavoritesGrid = view.findViewById(R.id.wallpaperFavoritesGrid);
-        // 影视源：在同一个右侧抽屉里换页，不另开窗口。
+        // 信号源：收起抽屉后打开首页的输入源切换菜单；影视源则在同一个抽屉里换页，不另开窗口。
+        view.findViewById(R.id.signalSourceChoice).setOnClickListener(v -> host.openInputs());
+        showIpChoice = view.findViewById(R.id.showIpChoice);
+        showIpChoice.setOnClickListener(v -> {
+            SharedPreferences sp = a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
+            boolean on = !sp.getBoolean(NetInfo.SHOW_IP_KEY, false);
+            sp.edit().putBoolean(NetInfo.SHOW_IP_KEY, on).apply();
+            NetInfo.bind(a, a.findViewById(R.id.networkInfo));
+            changed();
+            refresh();
+        });
         view.findViewById(R.id.filmSourcesChoice).setOnClickListener(v -> host.openSources());
+        view.findViewById(R.id.systemSettingsChoice).setOnClickListener(v -> host.openSystemSettings());
         refresh();
     }
 
@@ -146,7 +164,7 @@ final class SettingsController {
         typeRow.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams typeLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        typeLp.bottomMargin = 12;
+        typeLp.bottomMargin = dp(8);
         typeRow.setLayoutParams(typeLp);
         TextView staticCard = typeCard(c, R.string.wallpaper_static, !videoOn);
         TextView dynamicCard = typeCard(c, R.string.wallpaper_dynamic, videoOn);
@@ -186,7 +204,7 @@ final class SettingsController {
         modes.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams modesLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        modesLp.topMargin = 16;
+        modesLp.topMargin = dp(8);
         modes.setLayoutParams(modesLp);
         modes.addView(modeItem(c, R.string.wallpaper_immediate, 0));
         modes.addView(modeItem(c, R.string.wallpaper_24h, 1440));
@@ -229,10 +247,10 @@ final class SettingsController {
         TextView t = pickerItem(c, a.getString(labelRes));
         t.setTextSize(18);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(16, 28, 16, 28);
+        t.setPadding(dp(16), dp(14), dp(16), dp(14));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 0, ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        lp.setMargins(4, 0, 4, 0);
+        lp.setMargins(dp(4), 0, dp(4), 0);
         t.setLayoutParams(lp);
         t.setSelected(selected);
         return t;
@@ -278,7 +296,7 @@ final class SettingsController {
         // 两档平分一行宽度（pickerItem 默认是 MATCH_PARENT，横排里会把第二档挤出屏幕）。
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
-        lp.setMargins(4, 2, 4, 2);
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         t.setLayoutParams(lp);
         t.setSelected(wallpaperInterval == minutes);
         t.setOnClickListener(v -> {
@@ -297,13 +315,13 @@ final class SettingsController {
         t.setText(text);
         t.setTextColor(0xFFFFFFFF);
         t.setTextSize(16);
-        t.setPadding(12, 12, 12, 12);
+        t.setPadding(dp(16), dp(10), dp(16), dp(10));
         t.setFocusable(true);
         t.setClickable(true);
         t.setBackgroundResource(R.drawable.picker_item_bg);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.setMargins(0, 2, 0, 2);
+        lp.setMargins(0, dp(4), 0, dp(4));
         t.setLayoutParams(lp);
         return t;
     }
@@ -318,6 +336,8 @@ final class SettingsController {
     private void refresh() {
         Config current = Config.load(a);
         dockOpacity = current.dockOpacity;
+        showIpChoice.setSelected(a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                .getBoolean(NetInfo.SHOW_IP_KEY, false));
         for (int i = 0; i < opacityChoices.length; i++)
             opacityChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
         int dockCount = current.dockCount;

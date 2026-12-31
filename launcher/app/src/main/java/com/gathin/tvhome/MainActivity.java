@@ -102,6 +102,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
 
     private static final int LAUNCHER_SETTINGS_REQUEST = 42;
+    /** Sent by ReplaceAppActivity: chosen local app package to put into the tile slot. */
+    private static final int REPLACE_APP_REQUEST = 43;
+    /** 影视操作页（菜单键在影视等内容 Tab 打开）：返回时可能要求切到综合搜索。 */
+    private static final int FILM_OPS_REQUEST = 44;
+    private String replaceSlotKey;
     /** Sent by QuickSettingsActivity: open Launcher settings from here so Home rebuilds when they close. */
     static final String ACTION_LAUNCHER_SETTINGS = "com.gathin.tvhome.action.LAUNCHER_SETTINGS";
     /** Sent by the "library" action word of app_keys: open the App library over Home (needs app_library). */
@@ -125,6 +130,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private HomeDrawer homeDrawer;
     /** 顶栏「影视」按钮打开的内容页：豆瓣海报墙整屏叠加层（不新开窗口）。 */
     private FilmHub filmHub;
+    /** 首页常驻横向菜单：当前桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 综合搜索。 */
+    private HomeTabs homeTabs;
+    private boolean initialMenuFocusDone;
+    /** 记住直播源，回桌面时若变了就刷新「直播」Tab 的频道列表。 */
+    private String lastLiveUrl;
     /** 设置/来源抽屉的回调，懒初始化抽屉时复用。 */
     private final HomeDrawer.Callback drawerCallback = new HomeDrawer.Callback() {
         /**
@@ -269,6 +279,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private View homeWeatherDivider;
     /** 时间旁的内网 / 外网 IP + 连接类型。 */
     private TextView networkInfo;
+    /** 12 小时制才显示的「上午/下午」，放在时间前面。 */
+    private TextView ampm;
     /** 壁纸偏亮时首页文字切成深色，避免白字糊在浅色照片上。 */
     private boolean darkText;
     private boolean toneApplied;
@@ -516,8 +528,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         @Override
         public void onReceive(Context context, Intent intent) {
             updateClockVisibility();
+            clockRefresh.start();   // the wall clock was set: line the redraw up with the new minute
         }
     };
+    /** Keeps the Home clocks moving on Android before 12 when the firmware stops ACTION_TIME_TICK (see ClockRefresh). */
+    private ClockRefresh clockRefresh;
     private final Runnable minuteTick = new Runnable() {
         @Override
         public void run() {
@@ -560,6 +575,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         homeAppKeys = RemoteKeys.parseAppKeys(cfg.appKeys);
         clockFormat = cfg.clockFormat;
         ClockFormat.apply(getWindow().getDecorView(), clockFormat);
+        ampm = findViewById(R.id.ampm);
+        if (ampm != null) ampm.setVisibility(ClockFormat.is24(this, clockFormat) ? View.GONE : View.VISIBLE);
         homeHoldAppKeys = RemoteKeys.parseHoldAppKeys(cfg.appKeys);
         appLibrarySelection = cfg.appLibrarySelection;
         libraryOkOpens = cfg.libraryOkOpens;
@@ -637,6 +654,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!cfg.dockTitle) hero.setVisibility(View.GONE);
         greeting = findViewById(R.id.greeting);
         clockBlock = findViewById(R.id.leftBlock);
+        clockRefresh = new ClockRefresh(clockBlock);
         homeWeather = findViewById(R.id.homeWeather);
         homeWeatherGlyph = findViewById(R.id.homeWeatherGlyph);
         homeWeatherTemp = findViewById(R.id.homeWeatherTemp);
@@ -653,6 +671,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         applyCardOpacity(cfg);
         // 顶栏高度按头部实际高度自适应，避免天气卡压进顶栏。
         fitTopBarToHeader();
+        // 首页常驻横向菜单：左右键切换 Tab，不再向下进入抽屉。
+        homeTabs = new HomeTabs(this, new HomeTabs.Host() {
+            @Override
+            public void enterDesktop() {
+                // 菜单「下」先进应用卡区；从卡区再按「下」才进应用库（onTileVerticalKey 的 dockOnly 分支）。
+                focusTile(cfg.dockOnly || singleRow ? lastFocused : lastFocused % COLUMNS);
+            }
+
+            @Override
+            public void hideGlass() {
+                MainActivity.this.hideGlass();
+            }
+
+            @Override
+            public void setWallpaperActive(boolean active) {
+                if (wallpaperPlayer == null) return;
+                if (active) wallpaperPlayer.start();
+                else wallpaperPlayer.stop();
+            }
+        });
         // 文字块与按钮作为一整行居中，网络信息那段按剩余宽度收窄，行宽不会撑破屏幕。
         fitHeaderRowToWidth();
         // 文字颜色跟着壁纸明暗走：亮壁纸用深色字，暗壁纸用白字（含阴影），保证始终看得清。
@@ -932,9 +970,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             libraryFromTopBar = true;   // closing it goes back to this button, not to the pill after the last row
         });
         btnLibraryTop.setVisibility(cfg.libraryButton && cfg.appLibrary ? View.VISIBLE : View.GONE);
-        // 顶栏「影视」：打开豆瓣海报内容页。与遥控器「向下到底直接开影视 App」互不干扰。
+        // 顶栏「影视」：切到首页横向菜单的「影视」Tab，不再向下弹出抽屉。
         final View btnFilmHub = findViewById(R.id.btnFilmHub);
-        if (btnFilmHub != null) btnFilmHub.setOnClickListener(v -> openFilmHub());
+        if (btnFilmHub != null) btnFilmHub.setOnClickListener(v -> {
+            if (homeTabs != null) homeTabs.select(1, true);
+        });
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
@@ -984,8 +1024,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                // Back to the dock tile Up came from, not wherever the focus finder lands.
-                focusTile(cfg.dockOnly || singleRow ? lastFocused : lastFocused % COLUMNS);
+                // 回到首页横向菜单（在「当前桌面」Tab 再按下进应用列表：dock_only 开应用库，普通网格聚焦应用卡）。
+                if (homeTabs != null) homeTabs.focusMenu();
+                else focusTile(cfg.dockOnly || singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
             }
             int firstButton = btnInputs.getVisibility() == View.VISIBLE ? R.id.btnInputs : firstTopButton().getId();
@@ -1015,10 +1056,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (festive) applyFestiveSkin((TextView) btnInputs, (TextView) btnSettings);
 
         // Hide the glass when focus leaves the tiles.
-        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener((oldF, newF) -> {
-            boolean onTile = newF != null && newF.getId() == R.id.card;
-            if (!onTile) hideGlass();
-        });
+        // Taken off in onDestroy: recreate() keeps the window, and a listener left on it held every earlier Home.
+        getWindow().getDecorView().getViewTreeObserver().addOnGlobalFocusChangeListener(glassFocusListener);
 
         packageFilter.addAction(Intent.ACTION_PACKAGE_ADDED);
         packageFilter.addAction(Intent.ACTION_PACKAGE_REMOVED);
@@ -1040,7 +1079,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             }
         }
 
-        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        // From the application, not this activity: on Android 12 a ConnectivityManager keeps the context it was
+        // made with (its static sInstance, and the callback Messenger the system holds), so every recreate() left
+        // the previous Home and its bitmaps behind.
+        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.registerCallback(inputCallback, handler);
         if (cm != null) {
@@ -1164,6 +1206,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             registerReceiver(timeReceiver, timeFilter);
         }
         updateClockVisibility();
+        clockRefresh.start();   // with timeReceiver: while Home is visible, paused or not
         tileRefresh.onStart();
     }
 
@@ -1171,6 +1214,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     protected void onResume() {
         super.onResume();
         resumed = true;
+        // 回到桌面时恢复影视区纯黑底；离开时临时改半透明，透出壁纸给上层搜索/播放页。
+        View tabPanel = findViewById(R.id.tabPanel);
+        if (tabPanel != null) tabPanel.setBackgroundColor(0xFF000000);
+        String liveUrl = FilmSourceSwitcher.currentLiveUrl(this);
+        if (homeTabs != null && !android.text.TextUtils.equals(liveUrl, lastLiveUrl)) {
+            lastLiveUrl = liveUrl;
+            homeTabs.invalidateLiveChannels();
+        }
         // A festival that started or ended while Home was in the background: rebuild with or without it.
         if (festive != festival.active(LocalDate.now())) {
             recreate();
@@ -1238,7 +1289,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.postDelayed(this::playPetalShower, 450);
             }
         }
+        // 冷启动等应用网格刷新完成后把焦点交给横向菜单「当前桌面」，左右键即可直接切 Tab。
+        if (!initialMenuFocusDone) {
+            initialMenuFocusDone = true;
+            root.postDelayed(() -> {
+                if (resumed && homeTabs != null && homeTabs.selected() == 0 && !isFinishing()) {
+                    homeTabs.focusMenu();
+                }
+            }, 500L);
+        }
     }
+
 
     /**
      * After a background still-wallpaper fetch, point the rotation at the freshest on-disk source:
@@ -1310,6 +1371,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             settingsRecreationPending = true;
             settingsRevision = settingsRevision();
             recreate();
+        } else if (requestCode == REPLACE_APP_REQUEST) {
+            String slotKey = replaceSlotKey;
+            replaceSlotKey = null;
+            if (resultCode == RESULT_OK && data != null && slotKey != null) {
+                String pkg = data.getStringExtra(ReplaceAppActivity.EXTRA_PKG);
+                if (pkg != null) replaceTileWith(slotKey, pkg);
+            }
+        } else if (requestCode == FILM_OPS_REQUEST) {
+            if (resultCode == RESULT_OK && data != null && data.getBooleanExtra(FilmOpsActivity.EXTRA_GO_SEARCH, false)
+                    && homeTabs != null) {
+                homeTabs.openSearch();
+            }
         }
     }
 
@@ -1327,6 +1400,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             homeDrawer = new HomeDrawer(this, root, drawerCallback);
         }
         homeDrawer.showSettings();
+    }
+
+    /** 设置抽屉的「信号源」入口：抽屉已收起，弹出和顶栏按钮一样的输入源菜单。 */
+    void showInputsFromDrawer() {
+        if (isFinishing() || isDestroyed()) return;
+        showInputs();
     }
 
     /** 顶栏「影视」按钮：内容页（豆瓣海报墙）整屏叠加层，不启动新窗口。 */
@@ -1403,6 +1482,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // In a single row, or a dock whose names are off, the name line under a tile is empty, so the 4dp gap
         // and 18dp line would only lift the row: sit it that much lower.
         if ((singleRow && !cfg.alwaysShowNames) || (cfg.dockOnly && !cfg.dockShowNames)) want += (int) (22 * density);
+        applyDockCenter();
         if (grid.getPaddingTop() == want) return;
         grid.setPadding(grid.getPaddingLeft(), want, grid.getPaddingRight(), grid.getPaddingBottom());
         // RecyclerView keeps the row it is anchored on where it is, so new room above the dock would only open a
@@ -1429,6 +1509,38 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // Cold start or column count > 4: the first focus can run before the grid has its final width or
         // padding, leaving the glass at the XML design size until a key is pressed.
         grid.post(this::refitGlass);
+    }
+
+    /**
+     * 底部应用卡始终水平居中：dock 占不满全部列时，整行右移剩余留白的一半。
+     * 平移 itemView 不改列宽与下方行；玻璃高亮经 offsetDescendantRectToMyCoords 自动跟随卡片。
+     */
+    private void applyDockCenter() {
+        if (adapter == null || grid.getWidth() <= 0 || !dockRow || singleRow) {
+            if (adapter != null) adapter.setDockCenterOffsetPx(0);
+            return;
+        }
+        GridLayoutManager lm = (GridLayoutManager) grid.getLayoutManager();
+        int spans = lm == null ? COLUMNS : lm.getSpanCount();
+        if (spans <= 1) {
+            adapter.setDockCenterOffsetPx(0);
+            return;
+        }
+        int inner = grid.getWidth() - grid.getPaddingLeft() - grid.getPaddingRight();
+        int cell = inner / spans;
+        int used = adapter.dockOccupied(spans);
+        int offset = Math.max(0, (spans - used) * cell / 2);
+        adapter.setDockCenterOffsetPx(offset);
+        for (int i = 0; i < grid.getChildCount(); i++) {
+            View v = grid.getChildAt(i);
+            int pos = grid.getChildAdapterPosition(v);
+            v.setTranslationX(pos >= 0 && pos < spans ? offset : 0f);
+        }
+        // 平移后立刻重算焦点玻璃，避免高亮留在旧格子上。
+        int focusedPos = Math.max(0, Math.min(lastFocused, adapter.appCount() - 1));
+        RecyclerView.ViewHolder vh = grid.findViewHolderForAdapterPosition(focusedPos);
+        View card = vh == null ? null : vh.itemView.findViewById(R.id.card);
+        if (card != null && card.isFocused()) onTileFocused(focusedPos, card);
     }
 
     /** Rebuilds the tiles (and the module cards), then puts focus back where it was. */
@@ -1608,6 +1720,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (cardPrompt != null) cardPrompt.dismiss();
         if (appLibrary != null) appLibrary.close();
         if (openPopup != null) openPopup.dismiss();
+        // 领先影视的搜索页/播放页为半透明，透出下层桌面壁纸；仅影视区黑底需要放宽。
+        View tabPanel = findViewById(R.id.tabPanel);
+        if (tabPanel != null && tabPanel.getVisibility() == View.VISIBLE) {
+            tabPanel.setBackgroundColor(0x66000000);
+        }
     }
 
     @Override
@@ -1615,9 +1732,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         super.onStop();
         started = false;
         unregisterReceiver(timeReceiver);
+        clockRefresh.stop();
         handler.removeCallbacks(clockCheck);
         stopped = true;
         tileRefresh.onStop();
+        // With a key helper on, the process stays in the foreground: Android sends RUNNING_LOW once, often while
+        // Home is still in front (which keeps everything), and calls onTrimMemory again only when the level
+        // changes. Read the level now that Home is gone, so the tiles go even when the callback came too early.
+        android.app.ActivityManager.RunningAppProcessInfo state = new android.app.ActivityManager.RunningAppProcessInfo();
+        android.app.ActivityManager.getMyMemoryState(state);
+        if (MemoryTrimPolicy.shouldRelease(state.lastTrimLevel, started)) onTrimMemory(state.lastTrimLevel);
     }
 
     /**
@@ -1649,21 +1773,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             startPendingSettingsReorder();
             if (libraryFocusPending && appLibrary == null) focusLibrary();
             showCardPrompt();
+            // 从影视等 App 回到桌面，窗口拿到焦点时补回横向菜单；不打断应用网格/海报墙里已有的焦点。
+            if (homeTabs != null && !isFinishing()) root.post(homeTabs::restoreFocusIfNeeded);
         } else {
             cancelHoldOk();   // a dialog or another window took the remote while OK was held
         }
     }
 
+    /** Hides the glass when focus leaves the tiles (added in onCreate, removed in onDestroy). */
+    private final ViewTreeObserver.OnGlobalFocusChangeListener glassFocusListener = (oldF, newF) -> {
+        boolean onTile = newF != null && newF.getId() == R.id.card;
+        if (!onTile) hideGlass();
+    };
+
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        ViewTreeObserver tree = getWindow().getDecorView().getViewTreeObserver();
+        if (tree.isAlive()) tree.removeOnGlobalFocusChangeListener(glassFocusListener);
         RemoteKeys.release(this);
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
         unregisterReceiver(packageReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
         wallpaperPlayer.close();
-        ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+        ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
         if (tim != null) tim.unregisterCallback(inputCallback);
         if (cm != null) {
@@ -1702,11 +1836,24 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * - a tile carried: arrows move it; Back (or OK) puts it down and the mode stays on for the next one.
      * Other keys (volume, Home) pass through; leaving the launcher ends the mode and saves.
      */
-    /** 先进影视（com.fongmi.android.tv）；未安装时返回 false，交回正常导航。 */
-    private boolean launchFilm() {
+    private static final String TVBOX_PACKAGE = "com.github.tvbox.osc";
+
+    /** 向下入口已改为首页横向菜单：切到「影视」Tab，不再弹出向下选择面板。 */
+    private boolean showFilmChooser() {
+        if (homeTabs == null) return false;
+        homeTabs.select(1, true);
+        return true;
+    }
+
+    private boolean hasLaunch(String pkg) {
         PackageManager pm = getPackageManager();
-        Intent open = pm.getLeanbackLaunchIntentForPackage(FILM_PACKAGE);
-        if (open == null) open = pm.getLaunchIntentForPackage(FILM_PACKAGE);
+        return pm.getLeanbackLaunchIntentForPackage(pkg) != null || pm.getLaunchIntentForPackage(pkg) != null;
+    }
+
+    private boolean launchPackage(String pkg) {
+        PackageManager pm = getPackageManager();
+        Intent open = pm.getLeanbackLaunchIntentForPackage(pkg);
+        if (open == null) open = pm.getLaunchIntentForPackage(pkg);
         if (open == null) return false;
         try {
             startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -1714,6 +1861,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         } catch (ActivityNotFoundException | SecurityException ignored) {
             return false;
         }
+    }
+
+    /** 网格最底行继续向下：切到首页横向菜单的「影视」Tab，不直接跳 App。 */
+    private boolean launchFilm() {
+        return showFilmChooser();
     }
 
     /** 首页天气大卡片：中国天气网实况（城市/温度/图标/天气）+ 可选 3 天预报。后台线程取数，取不到时隐藏卡片。 */
@@ -1746,7 +1898,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         final View header = found != null ? found : (View) clockBlock.getParent();
         final View content = findViewById(R.id.homeContent);
         if (header == null) return;
-        header.post(() -> {
+        final Runnable fit = () -> {
             int h = header.getHeight();
             if (h <= 0) return;
             float d = getResources().getDisplayMetrics().density;
@@ -1755,8 +1907,16 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // 读实际值而不是写死 20dp：改版式/RTL 布局调了内边距也不会重新偏心。
             int inset = content != null && content.getPaddingTop() > 0
                     ? content.getPaddingTop() : Math.round(20 * d);
-            lp.height = inset * 2 + h;
-            topBar.setLayoutParams(lp);
+            int want = inset * 2 + h;
+            if (lp.height != want) {
+                lp.height = want;
+                topBar.setLayoutParams(lp);
+            }
+        };
+        header.post(fit);
+        // 网络信息异步填充（内网/外网两行）后头部会变高，顶栏条要跟着变，否则文字会压到条外错位。
+        header.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot) fit.run();
         });
     }
 
@@ -1767,16 +1927,17 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void fitHeaderRowToWidth() {
         final LinearLayout row = findViewById(R.id.headerRow);
-        final LinearLayout texts = findViewById(R.id.leftBlock);
+        final View leftCol = findViewById(R.id.leftCol);
+        final View divider = findViewById(R.id.netDivider);
         final View buttons = findViewById(R.id.topButtons);
-        if (row == null || texts == null || buttons == null || networkInfo == null) return;
+        if (row == null || leftCol == null || divider == null || buttons == null || networkInfo == null) return;
         row.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             int available = row.getWidth() - row.getPaddingStart() - row.getPaddingEnd();
             int buttonsWidth = buttons.getWidth();
             if (available <= 0 || buttonsWidth <= 0) return;
-            int naturalIp = naturalWidth(networkInfo);
-            int fixedTexts = naturalWidth(texts) - naturalIp;
-            int room = available - fixedTexts - marginStart(networkInfo) - marginStart(buttons) - buttonsWidth;
+            // 左列（时间/日期）+ 分隔符 + 右侧按钮之外的剩余宽度给内网/外网两行，避免截断或挤到按钮。
+            int fixed = naturalWidth(leftCol) + marginStart(divider) + naturalWidth(divider);
+            int room = available - fixed - marginStart(buttons) - buttonsWidth;
             int max = Math.max(0, room);
             if (networkInfo.getMaxWidth() != max) networkInfo.setMaxWidth(max);
         });
@@ -1946,6 +2107,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        // 首页横向菜单：左右键切 Tab、上下键在菜单与内容间移动；其余交回原桌面逻辑。
+        if (homeTabs != null && homeTabs.onKey(event)) return true;
         // 影视内容页 / 右侧设置抽屉打开时，返回键先收起，不吃掉其它方向键。
         if (filmHub != null && filmHub.onKey(event)) return true;
         if (homeDrawer != null && homeDrawer.onKey(event)) return true;
@@ -1956,16 +2119,27 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
         if (holdOk(event)) return true;
-        if (tileMenuEnabled && !reordering && openPopup == null && cardPrompt == null
+        // 菜单键：影视等内容 Tab 打开「影视操作页」；当前桌面上应用卡仍是该卡菜单，
+        // 其余位置打开桌面菜单（网络/排序/设置）。
+        if (!reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {
-            int position = focusedTilePosition();
-            if (position >= 0 && position < adapter.appCount()
-                    && !getPackageName().equals(adapter.packageAt(position))) {
-                if (RemoteKeys.menuReleased(event.getAction(), event.getFlags())) {
-                    onTileLongPress(position, getCurrentFocus());
+            if (RemoteKeys.menuReleased(event.getAction(), event.getFlags())) {
+                if (homeTabs != null && homeTabs.selected() != 0) {
+                    if (filmHub == null && homeDrawer == null) startActivityForResult(
+                            new Intent(this, FilmOpsActivity.class), FILM_OPS_REQUEST);
+                } else {
+                    int position = focusedTilePosition();
+                    if (tileMenuEnabled && position >= 0 && position < adapter.appCount()
+                            && !getPackageName().equals(adapter.packageAt(position))) {
+                        if (RemoteKeys.menuReleased(event.getAction(), event.getFlags())) {
+                            onTileLongPress(position, getCurrentFocus());
+                        }
+                    } else if (filmHub == null && homeDrawer == null) {
+                        showTopMenu();
+                    }
                 }
-                return true;
             }
+            return true;
         }
         if (!reordering) return super.dispatchKeyEvent(event);
         if (dockEditing) return dispatchDockEdit(event);
@@ -2183,6 +2357,52 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         refocusAfterLayout(slot);
     }
 
+    /** 应用卡右键「替换为其他应用」：打开全屏本地应用选择页，而不是在桌面暗化选位。 */
+    private void openReplaceApp(String key, int position, boolean inDock) {
+        if (isFinishing() || isDestroyed()) return;
+        replaceSlotKey = key;
+        Intent intent = new Intent(this, ReplaceAppActivity.class)
+                .putExtra(ReplaceAppActivity.EXTRA_SLOT_KEY, key)
+                .putExtra(ReplaceAppActivity.EXTRA_SLOT_LABEL, adapter.labelAt(position))
+                .putExtra(ReplaceAppActivity.EXTRA_IN_DOCK, inDock);
+        startActivityForResult(intent, REPLACE_APP_REQUEST);
+    }
+
+    /** 把选择页返回的本地应用放到 slotKey 的卡位，原应用交换到它原来的位置，并保存排序。 */
+    private void replaceTileWith(String slotKey, String pkg) {
+        if (isFinishing() || isDestroyed() || !tilesReady) return;
+        int slotNow = adapter.positionOf(slotKey);
+        if (slotNow < 0 || pkg.equals(adapter.packageAt(slotNow))) return;
+        String newKey = adapter.keyForPackage(pkg);
+        if (newKey == null || adapter.positionOf(newKey) < 0) {
+            // 还没有桌面卡位：先加入桌面，再参与位置交换。
+            if (!LibraryApps.save(this, pkg, true)) {
+                Toast.makeText(this, R.string.library_save_failed, Toast.LENGTH_LONG).show();
+                return;
+            }
+            reloadApps(false);
+            newKey = adapter.keyForPackage(pkg);
+        }
+        if (reordering) endReorder();
+        if (!beginReorder()) return;
+        int slot = adapter.positionOf(slotKey);
+        int from = adapter.positionOf(newKey);
+        if (slot < 0 || from < 0 || slot >= adapter.movableCount() || from >= adapter.movableCount()) {
+            endReorder();
+            return;
+        }
+        keepScroll(() -> {
+            adapter.move(from, slot);
+            adapter.move(adapter.positionOf(slotKey), from);
+        });
+        String atSlot = adapter.keyAt(slot);
+        String atFrom = adapter.keyAt(from);
+        if (slot < COLUMNS) dockInSession.add(atSlot); else dockInSession.remove(atSlot);
+        if (from < COLUMNS) dockInSession.add(atFrom); else dockInSession.remove(atFrom);
+        endReorder();
+        refocusAfterLayout(slot);
+    }
+
     private void pickUp(int pos) {
         if (pos >= adapter.movableCount()) return;   // the "Default home" tile stays put
         movingKey = adapter.keyAt(pos);
@@ -2337,7 +2557,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         libraryFromVpnPill = false;
         // dock_only: Home holds the dock row only, so OK opens the app and the hold menu puts it in a place; there is
         // no shortcut to add or remove.
-        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, appLibrarySelection, libraryOkOpens || cfg.dockOnly,
+        appLibrary = new AppLibraryDialog(this, animations, reducedMotion, advancedEffects, appLibrarySelection, libraryOkOpens || cfg.dockOnly,
                 !cfg.dockOnly, adapter::containsPackage,
                 new AppLibraryDialog.DockAction() {
                     @Override public boolean offers(String pkg) {
@@ -2350,6 +2570,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }, () -> reloadApps(false), () -> {
             appLibrary = null;
             openPopup = null;
+            if (libraryFromTiles) {
+                libraryFromTiles = false;
+                focusTile(lastFocused);
+                return;
+            }
             if (libraryFromTopBar) {
                 libraryFromTopBar = false;
                 btnLibraryTop.requestFocus();
@@ -2387,6 +2612,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Rect r = tileRect;
         r.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, r);
+        View dockItem = card.getParent() instanceof View ? (View) card.getParent() : null;
+        if (dockItem != null) r.offset(Math.round(dockItem.getTranslationX()), Math.round(dockItem.getTranslationY()));
         float pad = 6f * density;        // matches GlassView's glow inset
         float scale = adapter.focusScale();
         float w = card.getWidth() * scale + 2 * pad;
@@ -2473,6 +2700,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         Rect r = tileRect;
         r.set(0, 0, card.getWidth(), card.getHeight());
         root.offsetDescendantRectToMyCoords(card, r);
+        View dockItem = card.getParent() instanceof View ? (View) card.getParent() : null;
+        if (dockItem != null) r.offset(Math.round(dockItem.getTranslationX()), Math.round(dockItem.getTranslationY()));
         if (!glassShown || card.getWidth() != glassCardW || glass.getWidth() != w || glass.getHeight() != h
                 || !glassCardRect.equals(r)) {
             onTileFocused(pos, card);
@@ -3043,7 +3272,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (position < (cfg.dockOnly ? dockSpan : COLUMNS)) return false;          // dock row: let focus move to the top bar
             target = position - COLUMNS;
         } else {
-            if (cfg.dockOnly) return false;   // the dock is the only row: nothing below it to launch into
+            if (cfg.dockOnly) {
+                // dock 是唯一一行：菜单「下」先进应用卡区，从卡区再按「下」打开应用库。
+                if (appLibraryEnabled) {
+                    libraryFromTiles = true;
+                    onLibraryRequested();
+                    return true;
+                }
+                return showFilmChooser();   // 应用库关闭时保留旧的 影视/TVBox 选择
+            }
             int lastRowStart = ((count - 1) / COLUMNS) * COLUMNS;
             if (position >= lastRowStart) {
                 // 网格最底一行：下面没有应用了。继续向下就是影视 App——影视墙已经从「向下」摘掉，
@@ -3535,7 +3772,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         int flame = 0;
         boolean steady = false;
         try {
-            ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+            ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);
             boolean wifi = false, ethernet = false;
             // All networks, not just the active one: with a VPN up the active network is the VPN itself.
             for (Network net : cm != null ? cm.getAllNetworks() : new Network[0]) {
@@ -3644,6 +3881,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean libraryFromTopBar;
     /** The open library came from the VPN pill (vpn_pill, no VPN app): closing it returns there while the pill still shows. */
     private boolean libraryFromVpnPill;
+    /** The open library came from the dock card row's down key: closing it returns focus to the cards. */
+    private boolean libraryFromTiles;
 
     /** Turns a labelled top pill into the round TopButtonIcon shape: no text, the icon centred by even padding. */
     private void makeIconOnly(TextView pill) {
@@ -4446,8 +4685,18 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         PopupWindow popup = glassPopup(panel, (int) (200 * density));
         if (dockRow && position < adapter.movableCount()) {
             boolean inDock = position < COLUMNS;
-            addSettingsMenuRow(rows, popup, inDock ? R.string.tile_replace_in_dock : R.string.tile_add_to_dock,
-                    () -> startDockEditFor(key, inDock));
+            if (inDock) {
+                addSettingsMenuRow(rows, popup, R.string.tile_replace_in_dock,
+                        () -> openReplaceApp(key, position, true));
+            } else {
+                addSettingsMenuRow(rows, popup, R.string.tile_add_to_dock,
+                        () -> startDockEditFor(key, false));
+                addSettingsMenuRow(rows, popup, R.string.tile_replace_in_dock,
+                        () -> openReplaceApp(key, position, false));
+            }
+        } else if (position < adapter.movableCount()) {
+            addSettingsMenuRow(rows, popup, R.string.tile_replace_in_dock,
+                    () -> openReplaceApp(key, position, false));
         }
         if (position < adapter.movableCount()) addSettingsMenuRow(rows, popup, R.string.tile_move, () -> {
             if (!beginReorder()) return;

@@ -12,6 +12,7 @@
     <string-array name="settings_fallback_components" translatable="false">
         <item>com.xiaomi.mitv.settings/com.xiaomi.mitv.settings.entry.MainActivity</item>
         <item>com.tcl.settings/com.tcl.settings.ui.MainActivity</item>
+        <item>com.tcl.settings/com.tcl.settings.MainActivity</item>
         <item>com.amazon.tv.launcher/com.amazon.tv.launcher.ui.MainSettingsActivity</item>
     </string-array>
 
@@ -97,8 +98,8 @@
          offers one row that starts this service: component first, then action. The component can also be an
          activity, for sets whose panel is a dialog (BYINTEK U4). With no Live TV app either, the Inputs pill
          opens the panel directly instead of a menu. Leave empty to omit. -->
-    <string name="source_panel_service" translatable="false"></string>
-    <string name="source_panel_action" translatable="false"></string>
+    <string name="source_panel_service" translatable="false">com.tcl.settings/com.tcl.insrc.ShowWindowService</string>
+    <string name="source_panel_action" translatable="false">com.tcl.insrc.SHOW_WINDOW</string>
     <!-- One int extra sent with the source panel intent, "name=value". Coocaa OS (Skyworth, China) needs
          control_center_command=100 for its control center to open on the source row, as the remote's
          Source button does. Leave empty to omit. -->
@@ -357,8 +358,9 @@
          through it (a hotel or holiday-park Wi-Fi waiting for its login page) and red while it is offline, instead
          of white for both. Can also be set with "wifi_status_warnings": true in a theme's config.json. -->
     <bool name="wifi_status_warnings">false</bool>
-    <!-- The app library as a round button in the top bar, beside Settings (app_library must be on too). -->
-    <bool name="library_button">true</bool>
+    <!-- The app library as a round button in the top bar, beside Settings (app_library must be on too).
+         Off: 横向菜单「当前桌面」按「下」已直接打开应用库，顶栏不再放应用图标按钮。 -->
+    <bool name="library_button">false</bool>
     <!-- The App library pill after the last Home row. false hides it while library_button is on, so the top-bar
          button stays the way in, and Down from the last row goes straight to 影视 as it does below. Can also be set
          with "show_library_pill": false in a theme's config.json. -->
@@ -509,9 +511,9 @@
     <integer name="sky_intensity">100</integer>
     <!-- Where the TV is, in decimal degrees, so the sky's sunrise and sunset glows follow the real sun
          (computed on the TV, no network). Empty: a fixed temperate day, sunset glow around 19:00.
-         Vilnius: 54.69 and 25.28. Beijing: 39.9042 and 116.4074 (matches the default weather city). -->
-    <string name="latitude" translatable="false">39.9042</string>
-    <string name="longitude" translatable="false">116.4074</string>
+         Vilnius: 54.69 and 25.28. Daming County, Handan: 36.2823 and 115.1409 (matches the default weather city). -->
+    <string name="latitude" translatable="false">36.2823</string>
+    <string name="longitude" translatable="false">115.1409</string>
 
     <!-- Cinematic top shelf: the focused dock app's artwork, softened, fills the top of the screen in its
          colour; the shelf gets a larger name, a "Last opened" line (from the apps Home opened) and dock position

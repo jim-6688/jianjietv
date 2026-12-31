@@ -8,11 +8,11 @@
     android:focusable="true"
     android:clickable="true">
 
-    <!-- 分类色条，颜色在代码里按分类设置 -->
+    <!-- 分类色条占位：海报铺满整卡后不再占高度，保留 id 兼容旧影视墙。 -->
     <View
         android:id="@+id/accent"
         android:layout_width="match_parent"
-        android:layout_height="6dp"
+        android:layout_height="0dp"
         android:background="#FFE7B400" />
 
     <!-- 居中彩色 emoji 作为无海报时的占位 -->

@@ -17,6 +17,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -59,6 +60,8 @@ final class AppLibraryDialog {
     private static final int MAX_CATALOG = 400;
     /** 网格卡片高度（dp）：全屏列表一行的高度，图标 56dp 加上名称与状态。 */
     private static final int CARD_HEIGHT_DP = 110;
+    /** 内容收贴后的面板高度：fill() 按行数算好，reveal() 前套到 popup 上，避免一行卡片也撑成整屏黑框。 */
+    private int wantHeight;
     /** Labels kept between openings (LOADER thread only), until the app is updated. */
     private static final Map<String, Known> KNOWN = new HashMap<>();
 
@@ -97,6 +100,8 @@ final class AppLibraryDialog {
      */
     private final boolean homeRow;
     private final boolean animations;
+    /** 桌面的进阶效果开关：应用打开的「窗口模式」过渡与桌面应用卡同条件（advancedEffects 且非减动效）。 */
+    private final boolean advancedEffects;
     private final boolean rtl;
     private TextView instructions;
     private int totalApps;
@@ -186,11 +191,12 @@ final class AppLibraryDialog {
         void add(ResolveInfo app);
     }
 
-    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean selectionMode, boolean okOpens, boolean homeRow, Predicate<String> onHome, DockAction dockAction, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
+    AppLibraryDialog(Activity activity, boolean animations, boolean reducedMotion, boolean advancedEffects, boolean selectionMode, boolean okOpens, boolean homeRow, Predicate<String> onHome, DockAction dockAction, Runnable changed, Runnable dismissed, Set<String> excludedApps) {
         this.activity = activity;
         this.animations = animations;
         this.rtl = activity.getResources().getBoolean(R.bool.rtl_app_grid);
         this.reducedMotion = reducedMotion;
+        this.advancedEffects = advancedEffects;
         this.selectionMode = selectionMode;
         this.okOpens = okOpens && !selectionMode;
         this.homeRow = homeRow;
@@ -243,6 +249,7 @@ final class AppLibraryDialog {
     }
 
     private void reveal() {
+        if (wantHeight > 0) popup.setHeight(wantHeight);
         popup.showAtLocation(activity.getWindow().getDecorView(), Gravity.CENTER, 0, 0);
         View container = panel.getRootView();
         if (container.getLayoutParams() instanceof WindowManager.LayoutParams) {
@@ -294,9 +301,11 @@ final class AppLibraryDialog {
                 if (app == null || !app.enabled || pkg == null || pkg.equals(self)) continue;
                 if (unique.containsKey(pkg) || LibraryApps.excludedFromCatalog(excludedApps, pkg)) continue;
                 if (installed.activities == null || installed.activities.length == 0) continue;
+                ActivityInfo entry = launchEntry(pm, pkg, app);
+                if (entry == null) continue;   // 无启动入口的系统服务不列入「全部应用」
                 ResolveInfo extra = new ResolveInfo();
                 extra.resolvePackageName = pkg;
-                extra.activityInfo = launchEntry(pm, pkg, app);
+                extra.activityInfo = entry;
                 unique.put(pkg, extra);
             }
             Map<String, String> names = new HashMap<>();
@@ -344,7 +353,7 @@ final class AppLibraryDialog {
         }
     }
 
-    /** 这个包的启动入口；没有（只有内部 activity 的系统应用）时给一个 name 为空的占位，open() 改开应用信息页。 */
+    /** 这个包的启动入口；没有（只有内部 activity 的系统应用）时返回 null，不列入「全部应用」。 */
     private static ActivityInfo launchEntry(PackageManager pm, String pkg, ApplicationInfo app) {
         Intent launch = pm.getLeanbackLaunchIntentForPackage(pkg);
         if (launch == null) launch = pm.getLaunchIntentForPackage(pkg);
@@ -356,11 +365,7 @@ final class AppLibraryDialog {
                 // 入口被移除或不可见：按没有入口处理
             }
         }
-        ActivityInfo none = new ActivityInfo();
-        none.packageName = pkg;
-        none.applicationInfo = app;
-        none.name = "";
-        return none;
+        return null;
     }
 
     /** 有启动入口的卡片；没有入口的（系统设置页、更新服务之类）按 OK 只能看应用信息。 */
@@ -432,7 +437,7 @@ final class AppLibraryDialog {
     }
 
     private void heading(String text) {
-        TextView title = text(text, 18, 0xFFFFFFFF);
+        TextView title = text(text, TvType.L2, TvType.SECONDARY);
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
         title.setPadding(dp(12), dp(10), dp(12), dp(8));
@@ -454,13 +459,15 @@ final class AppLibraryDialog {
         header.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(dp(10), dp(2), dp(6), dp(2));
-        TextView title = text(activity.getString(R.string.app_library), 26, Color.WHITE);
+        // 标题 = 一级大标题；右侧计数 = 三级弱化字。
+        TextView title = text(activity.getString(R.string.app_library), TvType.TITLE, TvType.PRIMARY);
+        TvType.primary(title, TvType.TITLE, TvType.PRIMARY);
         header.addView(title, new LinearLayout.LayoutParams(0, dp(44), 1));
         title.setGravity(Gravity.CENTER_VERTICAL | (rtl ? Gravity.RIGHT : Gravity.LEFT));
         title.setSingleLine(true);
         title.setEllipsize(TextUtils.TruncateAt.END);
         TextView count = text(activity.getResources().getQuantityString(
-                R.plurals.library_app_count, totalApps, totalApps), 14, 0xA6FFFFFF);
+                R.plurals.library_app_count, totalApps, totalApps), TvType.L3, TvType.TERTIARY);
         count.setSingleLine(true);
         header.addView(count, new LinearLayout.LayoutParams(-2, -2));
         // The launcher has no global supportsRtl: explicitly mirror this horizontal row.
@@ -470,11 +477,11 @@ final class AppLibraryDialog {
             count.setPadding(0, 0, dp(12), 0);
         }
         panel.addView(header, new LinearLayout.LayoutParams(-1, dp(52)));
-        instructions = text(hint(false), 13, 0xBBFFFFFF);
+        instructions = text(hint(false), TvType.L3, TvType.TERTIARY);
         instructions.setSingleLine(true);
         instructions.setEllipsize(TextUtils.TruncateAt.END);
         instructions.setPadding(dp(10), 0, dp(10), dp(4));
-        panel.addView(instructions, new LinearLayout.LayoutParams(-1, dp(24)));
+        panel.addView(instructions, new LinearLayout.LayoutParams(-1, dp(26)));
         panel.setFocusableInTouchMode(apps.isEmpty());
         if (apps.isEmpty()) {
             instructions.setVisibility(View.GONE);
@@ -537,6 +544,12 @@ final class AppLibraryDialog {
             }
         });
         panel.addView(shelf, new LinearLayout.LayoutParams(-1, 0, 1));
+        // 高度收贴内容：panel 纵向 = 上14+下16 内边距 + 52 头部 + 24 提示行 + 12 列表内边距 + 行数×110 卡高。
+        // 应用少时不再撑成整屏黑框；行数多时封顶整屏（可滚动）。开着的时候同步更新（应用装/卸）。
+        int rows = Math.max(1, (int) Math.ceil(apps.size() / (double) columns));
+        wantHeight = Math.min(catalogHeight, Math.max(dp(240),
+                dp(14 + 16) + dp(52) + dp(24) + dp(12) + rows * dp(CARD_HEIGHT_DP) + dp(4)));
+        if (popup.isShowing()) popup.update(catalogWidth, wantHeight);
         int position = Math.min(selectedPosition, apps.size() - 1);
         for (int i = 0; i < apps.size(); i++) {
             if (apps.get(i).activityInfo.packageName.equals(selectedPackage)) { position = i; break; }
@@ -632,7 +645,13 @@ final class AppLibraryDialog {
         // TV apps keep the leanback launch intent, so an app already running resumes instead of restarting.
         if (tvPackages.contains(app.activityInfo.packageName)) intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
-        try { activity.startActivity(intent); }
+        try {
+            activity.startActivity(intent);
+            // 与桌面应用卡同一套「窗口模式」打开过渡，避免应用库里开出系统生硬全屏切换。
+            if (advancedEffects && !reducedMotion) {
+                activity.overridePendingTransition(R.anim.app_open_enter, R.anim.app_open_exit);
+            }
+        }
         catch (ActivityNotFoundException | SecurityException e) {
             Toast.makeText(activity, activity.getString(R.string.cant_open, label(app)), Toast.LENGTH_SHORT).show();
         }
@@ -743,7 +762,8 @@ final class AppLibraryDialog {
         view.setText(value);
         view.setTextDirection(rtl ? View.TEXT_DIRECTION_RTL : View.TEXT_DIRECTION_FIRST_STRONG);
         view.setGravity(rtl ? Gravity.RIGHT : Gravity.LEFT);
-        view.setTextSize(size);
+        // 字号统一走 TvType 规划（1080p 基准 px，含密度与分辨率缩放），不低于 14dp 下限。
+        view.setTextSize(TypedValue.COMPLEX_UNIT_PX, TvType.px(activity, Math.max(TvType.MIN, size)));
         view.setTextColor(color);
         view.setTypeface(UiFont.get(activity, R.string.font_medium));
         view.setLetterSpacing(0.01f);
@@ -781,11 +801,12 @@ final class AppLibraryDialog {
             words.setOrientation(LinearLayout.VERTICAL);
             words.setGravity(Gravity.CENTER_VERTICAL);
             content.addView(words, new LinearLayout.LayoutParams(0, -1, 1f));
-            TextView name = text("", 16, Color.WHITE);
+            // 应用名 = 卡片主内容：L2 大小但粗体白字；状态行 = 三级弱化字。
+            TextView name = text("", TvType.L2, TvType.PRIMARY);
             name.setId(R.id.title);
             name.setMaxLines(2);
             words.addView(name, new LinearLayout.LayoutParams(-1, -2));
-            TextView status = text("", 11, 0xBBFFFFFF);
+            TextView status = text("", TvType.L3, TvType.TERTIARY);
             status.setId(R.id.status);
             status.setMaxLines(1);
             status.setEllipsize(TextUtils.TruncateAt.END);

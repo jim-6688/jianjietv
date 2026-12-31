@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 名字常驻设计：banner 卡底部压一层渐变遮罩，让卡内白色名字在任何横幅上都可读。
+     上部完全透明（不遮海报），往下渐深。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:centerColor="#4D000000"
+        android:endColor="#D9000000" />
+</shape>

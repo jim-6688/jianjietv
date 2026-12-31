@@ -23,8 +23,7 @@ import java.util.concurrent.Executors;
 /**
  * Brings 360 wallpapers straight to the launcher's background. The public 360 API needs no key, so the
  * launcher fetches a batch of pictures onto local storage at runtime and lets {@link WallpaperPlayer}
- * rotate them, instead of relying on a PC-side script to push images. See addons/photo-screensaver/
- * download_360_wallpapers.py for the same interface used offline.
+ * rotate them, instead of relying on a PC-side script to push images.
  *
  * <p>The collection lives in {@code <external-files>/360wallpapers/} and is read with the same filter
  * as the theme's {@code wallpapers/} folder, so the existing rotation, dimming and caption code applies.</p>

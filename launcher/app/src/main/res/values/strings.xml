@@ -2,6 +2,8 @@
 <resources>
     <string name="app_name">领先桌面</string>
     <string name="inputs">Inputs</string>
+    <!-- Launcher settings row that opens the Inputs menu (HDMI, AV, Live TV). -->
+    <string name="signal_source">Signal source</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">Settings</string>
     <string name="choose_input">Inputs</string>
@@ -83,6 +85,11 @@
     <string name="wallpaper_360">360 wallpapers (live)</string>
     <string name="wallpaper_360_state">360 wallpapers: %1$s</string>
     <string name="film_sources">Film sources</string>
+    <string name="system_settings">System settings</string>
+    <string name="show_ip">Show internal &amp; external IP</string>
+    <string name="settings_group_wallpaper">Wallpaper</string>
+    <string name="settings_group_desktop">Desktop</string>
+    <string name="settings_group_more">More</string>
     <string name="film_hub">Films</string>
     <string name="film_app_missing">Film app is not installed</string>
     <string name="film_sources_hint">Tap one to switch the film app\'s source · Back closes</string>
@@ -128,6 +135,8 @@
     <string name="input_key_service_description">Opens the input switcher when the remote\'s Input button is pressed.</string>
     <string name="home_key_name">Home button</string>
     <string name="home_key_description">Makes the remote\'s Home button open this launcher.</string>
+    <string name="tvbox_sync_name">TVBox source sync</string>
+    <string name="tvbox_sync_description">Lets the launcher set TVBox\'s config address when you switch sources. Does not handle remote keys.</string>
     <string name="card_prompt_title">New card from %1$s</string>
     <string name="card_prompt_body">%1$s can show a card on your home screen. Keeping it hidden leaves the app\'s normal tile as it is.</string>
     <string name="card_prompt_names">The card is named \'%1$s\'. The app is \'%2$s\'.</string>
@@ -214,4 +223,25 @@
     <string name="show_ip_state">Show IP: %1$s</string>
     <!-- Settings: let the app count choose the number of columns. -->
     <string name="columns_auto">Auto</string>
+    <!-- Full-screen local app picker opened from a tile menu's "Replace app". -->
+    <string name="replace_app_title">Replace app</string>
+    <string name="replace_app_hint">Choose an app to replace \"%1$s\"</string>
+    <string name="replace_app_dock">Dock slot</string>
+    <string name="replace_app_home">Home slot</string>
+    <string name="replace_app_tip">OK to replace · Back to cancel</string>
+    <string name="replace_app_current">Current</string>
+    <string name="replace_app_same">Already in this slot</string>
+    <string name="replace_app_empty">No replaceable apps found</string>
+    <string name="replace_app_done">App replaced</string>
+    <!-- Film ops page (Menu key on a film tab): switch VOD/live sources, add sources, search. -->
+    <string name="film_ops_title">Film actions</string>
+    <string name="film_ops_section_vod">VOD sources</string>
+    <string name="film_ops_section_live">Live sources</string>
+    <string name="film_ops_section_actions">Actions</string>
+    <string name="film_ops_current">Current</string>
+    <string name="film_ops_add">Add sources</string>
+    <string name="film_ops_search">Search</string>
+    <string name="film_ops_switch_ok">Switched to %1$s</string>
+    <string name="film_ops_switch_fail">Switch failed: Leading Player not available</string>
+    <string name="film_ops_empty">No sources yet</string>
 </resources>

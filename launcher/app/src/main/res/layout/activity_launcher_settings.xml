@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 右侧设置抽屉：统一 8dp 间距网格（8 / 16 / 24dp）、56dp 行高、16sp 分组标题。
+     所有控件 id 保持不变，SettingsController 与 HomeDrawer 的接线不受影响。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/backdrop"
     android:layout_width="match_parent"
@@ -6,45 +8,43 @@
     android:focusable="false"
     android:background="#99000000">
 
-    <!-- 贴屏幕右侧的抽屉：全高、左侧圆角，首页本身不清屏、不新开窗口。 -->
     <ScrollView
         android:id="@+id/panel"
-        android:layout_width="460dp"
+        android:layout_width="480dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:background="@drawable/settings_drawer"
         android:clickable="true"
         android:focusable="false"
         android:fillViewport="true"
-        android:paddingStart="26dp"
-        android:paddingEnd="26dp"
-        android:paddingTop="28dp"
-        android:paddingBottom="28dp">
+        android:padding="20dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="20dp">
+        android:paddingBottom="16dp">
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/launcher_settings"
             android:textColor="#FFFFFFFF"
-            android:textSize="34sp" />
+            android:textSize="28sp"
+            android:fontFamily="@string/font_medium" />
 
-        <!-- 壁纸喜好：收藏的壁纸直接平铺缩略图，一眼看出是哪一张；点击即设为固定壁纸，长按移除。 -->
+        <!-- 壁纸喜好 -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_group_wallpaper" />
+
         <TextView
             android:id="@+id/wallpaperFavoritesText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
-            android:textColor="#FFFFFFFF"
-            android:textSize="18sp"
+            android:layout_marginBottom="8dp"
+            android:textColor="#E6FFFFFF"
+            android:textSize="16sp"
             android:singleLine="true"
             android:ellipsize="end" />
 
@@ -52,22 +52,30 @@
             android:id="@+id/wallpaperFavoritesGrid"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
             android:orientation="vertical" />
 
-        <!-- 桌面设置（分区小字标题已去掉，保留选项行） -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="#26FFFFFF" />
+
+        <!-- 桌面设置 -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_group_desktop" />
+
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="34dp"
             android:text="@string/app_count_label"
-            android:textColor="#FFFFFFFF"
-            android:textSize="20sp" />
+            android:textColor="#E6FFFFFF"
+            android:textSize="16sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <TextView android:id="@+id/appCount3" style="@style/SettingsColumnChoice" android:text="3" />
@@ -75,44 +83,69 @@
             <TextView android:id="@+id/appCount5" style="@style/SettingsColumnChoice" android:text="5" />
             <TextView android:id="@+id/appCount6" style="@style/SettingsColumnChoice" android:text="6" />
             <TextView android:id="@+id/appCount7" style="@style/SettingsColumnChoice" android:text="7" />
-            <TextView android:id="@+id/appCount8" style="@style/SettingsColumnChoice" android:text="8" />
+            <TextView android:id="@+id/appCount8" style="@style/SettingsColumnChoice" android:text="8" android:layout_marginEnd="0dp" />
         </LinearLayout>
 
-        <!-- 背景透明度：同一个 dock_opacity 也套在顶栏、天气卡和设置抽屉上，见 MainActivity.applyCardOpacity()。 -->
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="28dp"
+            android:layout_marginTop="16dp"
             android:text="@string/dock_opacity_label"
-            android:textColor="#FFFFFFFF"
-            android:textSize="20sp" />
+            android:textColor="#E6FFFFFF"
+            android:textSize="16sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
             <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
             <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
             <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
-            <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" />
+            <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" android:layout_marginEnd="0dp" />
         </LinearLayout>
 
-        <!-- 壁纸设置：类型二选一 + 当前类型内容 + 轮换方式，全部内联在面板里，不再进入二级页面。 -->
         <LinearLayout
             android:id="@+id/wallpaperInline"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="34dp"
+            android:layout_marginTop="8dp"
             android:orientation="vertical" />
 
-        <!-- 影视源 -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:background="#26FFFFFF" />
+
+        <!-- 更多设置 -->
+        <TextView
+            style="@style/SettingsSection"
+            android:text="@string/settings_group_more" />
+
+        <TextView
+            android:id="@+id/showIpChoice"
+            style="@style/SettingsRow"
+            android:text="@string/show_ip" />
+
+        <TextView
+            android:id="@+id/signalSourceChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="8dp"
+            android:text="@string/signal_source" />
+
         <TextView
             android:id="@+id/filmSourcesChoice"
             style="@style/SettingsRow"
-            android:layout_marginTop="34dp"
+            android:layout_marginTop="8dp"
             android:text="@string/film_sources" />
+
+        <TextView
+            android:id="@+id/systemSettingsChoice"
+            style="@style/SettingsRow"
+            android:layout_marginTop="8dp"
+            android:text="@string/system_settings" />
     </LinearLayout>
     </ScrollView>
 </FrameLayout>

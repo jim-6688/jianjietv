@@ -27,25 +27,25 @@ final class FilmSources {
     /** 最新上传、要置顶的 py 文件名。 */
     private static final String KEY_PRIORITY_PY = "priority_py";
 
-    /** 内置源：{显示名, 配置地址}。顺序即面板里的排列顺序，第一条是主接口。 */
+    /** 内置点播源：{显示名, 配置地址}。顺序即面板里的排列顺序，前两条是主接口（2026-12-31 实测可用）。 */
     static final String[][] BUILT_IN = {
-            {"饭总主接口", "http://www.饭太硬.net/tv"},
-            {"饭总备用1", "http://fty.333232.xyz/tv"},
-            {"饭总备用2", "http://fty.888484.xyz/tv"},
-            {"饭总备用3", "http://www.饭太硬.art/tv"},
-            {"饭总备用4", "http://fty.xxooo.cf/tv"},
-            {"饭总备用5", "http://www.饭太硬.cc/tv"},
-            {"肥猫主接口", "http://肥猫.net/tv"},
-            {"肥猫备用1", "http://hello.肥猫.net"},
-            {"肥猫备用2", "https://w.junce.dpdns.org1fm.gif"},
-            {"嗷呜主接口", "http://www.英格里希嗷呜.top/tv"},
-            {"嗷呜备用1", "http://itv666.cc/aowu/config.webp"},
+            {"饭太硬", "http://www.xn--sss604efuw.net/tv"},
+            {"肥猫", "http://hello.xn--z7x900a.net"},
+            {"唐三/王二小", "https://9280.kstore.vip/aiwex.json"},
             {"嗷呜备用2", "https://9763.kstore.vip/aowu.json"},
-            {"嗷呜防失联", "http://www.英格里希嗷呜.top"},
+            {"yoursmile66/XC", "https://gh-proxy.org/https://raw.githubusercontent.com/yoursmile66/TVBox/refs/heads/main/XC.json"},
+    };
+
+    /** 内置直播源：与点播源分开维护，互不影响。 */
+    static final String[][] LIVE_BUILT_IN = {
+            {"嗷呜直播订阅", "https://9763.kstore.vip/aowu.json"},
+            {"唐三直播订阅", "https://9280.kstore.vip/aiwex.json"},
+            {"Kimentanm IPTV", "https://down.nigx.cn/raw.githubusercontent.com/Kimentanm/aptv/master/m3u/iptv.m3u"},
     };
 
     private static final String PREFS = "film_sources";
     private static final String KEY_CUSTOM = "custom";
+    private static final String KEY_CUSTOM_LIVE = "custom_live";
     /** py 文件放这里，和 SharedPreferences 分开放，文件选择器/网页下载都能直接看到。 */
     private static final String PY_DIR = "py";
 
@@ -83,10 +83,24 @@ final class FilmSources {
         list.add(source);
     }
 
-    /** 扫码加进来的自定义源，顺序即添加顺序。 */
+    /** 全部直播源：内置直播源 + 单独维护的自定义直播源（不含点播 py）。 */
+    static List<String[]> allLive(Context ctx) {
+        return order(new ArrayList<>(), new ArrayList<>(Arrays.asList(LIVE_BUILT_IN)), customLive(ctx));
+    }
+
+    /** 扫码加进来的自定义点播源，顺序即添加顺序。 */
     static List<String[]> custom(Context ctx) {
+        return readCustom(ctx, KEY_CUSTOM);
+    }
+
+    /** 单独维护的自定义直播源，顺序即添加顺序。 */
+    static List<String[]> customLive(Context ctx) {
+        return readCustom(ctx, KEY_CUSTOM_LIVE);
+    }
+
+    private static List<String[]> readCustom(Context ctx, String key) {
         List<String[]> list = new ArrayList<>();
-        String raw = prefs(ctx).getString(KEY_CUSTOM, null);
+        String raw = prefs(ctx).getString(key, null);
         if (raw == null || raw.isEmpty()) return list;
         try {
             JSONArray array = new JSONArray(raw);
@@ -104,21 +118,30 @@ final class FilmSources {
         return list;
     }
 
-    /** 加一条自定义源；同一个地址只留一条，返回是否新增成功。 */
+    /** 加一条自定义点播源；同一个地址只留一条，返回是否新增成功。 */
     static boolean addCustom(Context ctx, String name, String url) {
+        return addCustom(ctx, KEY_CUSTOM, name, url);
+    }
+
+    /** 加一条自定义直播源；与点播源分开存储，互不覆盖。 */
+    static boolean addLiveCustom(Context ctx, String name, String url) {
+        return addCustom(ctx, KEY_CUSTOM_LIVE, name, url);
+    }
+
+    private static boolean addCustom(Context ctx, String key, String name, String url) {
         String clean = url == null ? "" : url.trim();
         if (!clean.startsWith("http://") && !clean.startsWith("https://")) return false;
-        List<String[]> list = custom(ctx);
+        List<String[]> list = readCustom(ctx, key);
         for (String[] known : list) {
             if (known[1].equals(clean)) return false;
         }
         String label = name == null ? "" : name.trim();
         list.add(new String[]{label.isEmpty() ? hostOf(clean) : label, clean});
-        saveCustom(ctx, list);
+        saveCustom(ctx, key, list);
         return true;
     }
 
-    private static void saveCustom(Context ctx, List<String[]> list) {
+    private static void saveCustom(Context ctx, String key, List<String[]> list) {
         JSONArray array = new JSONArray();
         for (String[] source : list) {
             JSONObject o = new JSONObject();
@@ -130,7 +153,7 @@ final class FilmSources {
                 // JSONObject.put 只在 key 为 null 时抛，这里不会走到
             }
         }
-        prefs(ctx).edit().putString(KEY_CUSTOM, array.toString()).apply();
+        prefs(ctx).edit().putString(key, array.toString()).apply();
     }
 
     /** 从地址里取主机名当默认名字：http://foo.bar/tv → foo.bar。 */

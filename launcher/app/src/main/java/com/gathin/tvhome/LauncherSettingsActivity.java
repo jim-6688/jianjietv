@@ -3,6 +3,7 @@ package com.gathin.tvhome;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.provider.Settings;
 
 /**
  * 兼容入口：正常情况首页用 HomeDrawer 把设置贴在右侧显示，不会启动这个 Activity。
@@ -48,5 +49,19 @@ public final class LauncherSettingsActivity extends Activity implements Settings
     @Override
     public void openSources() {
         startActivity(new Intent(this, FilmSourcesActivity.class));
+    }
+
+    @Override
+    public void openInputs() {
+        // 独立设置页没有首页顶栏可锚定，回到首页再走和遥控器输入键一样的菜单路径。
+        startActivity(new Intent(this, MainActivity.class)
+                .setAction(MainActivity.ACTION_VIEW_INPUTS)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        finish();
+    }
+
+    @Override
+    public void openSystemSettings() {
+        startActivity(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
     }
 }

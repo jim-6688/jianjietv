@@ -251,8 +251,9 @@ final class ConfigServer {
 
     // ---- 三个动作 ---------------------------------------------------------------------------
 
-    /** 手机点了「应用」：填了地址就加进自定义源并切过去，否则切到选中的那一条。 */
+    /** 手机点了「应用」：点播源与直播源各自维护，填了地址就加进对应自定义列表并切过去。 */
     private void applyForm(OutputStream out, Map<String, String> form) throws IOException {
+        boolean live = "live".equals(trim(form.get("kind")));
         String url = trim(form.get("url"));
         String name = trim(form.get("name"));
         // 手机上多半不会敲 http://，补上去，别让一个地址因为少了协议头被判成无效。
@@ -260,10 +261,11 @@ final class ConfigServer {
             url = "http://" + url;
         }
         if (!url.isEmpty()) {
-            FilmSources.addCustom(app, name, url);
+            if (live) FilmSources.addLiveCustom(app, name, url);
+            else FilmSources.addCustom(app, name, url);
         } else {
-            int pick = parseInt(form.get("pick"), 0);
-            List<String[]> sources = FilmSources.all(app);
+            int pick = parseInt(form.get(live ? "livepick" : "pick"), -1);
+            List<String[]> sources = live ? FilmSources.allLive(app) : FilmSources.all(app);
             if (pick < 0 || pick >= sources.size()) {
                 send(out, 200, "text/html; charset=utf-8",
                         page("没有找到这个源，请回上一页重新选择。"));
@@ -274,11 +276,20 @@ final class ConfigServer {
         }
         final String targetName = name.isEmpty() ? FilmSources.hostOf(url) : name;
         final String targetUrl = url;
+        final boolean targetLive = live;
         // 电视端切换要拉起影视 App、等它的小服务起来，十几秒，先给手机回执再后台做。
-        main.post(() -> FilmSourceSwitcher.switchTo(app, targetName, targetUrl,
-                (ok, message) -> notifyListener(message)));
+        main.post(() -> {
+            if (targetLive) {
+                FilmSourceSwitcher.switchLiveTo(app, targetName, targetUrl,
+                        (ok, message) -> notifyListener(message));
+            } else {
+                FilmSourceSwitcher.switchTo(app, targetName, targetUrl,
+                        (ok, message) -> notifyListener(message));
+            }
+        });
         send(out, 200, "text/html; charset=utf-8",
-                page("已提交，电视正在切到「" + targetName + "」，大约十几秒。"));
+                page("已提交，电视正在把" + (live ? "直播源" : "点播源") + "切到「"
+                        + targetName + "」，大约十几秒。"));
     }
 
     /** 手机上传了一个 .py：存到 files/py/、置顶为最高优先级，并自动让影视 App 切到它。 */
@@ -348,14 +359,24 @@ final class ConfigServer {
 
     private String page(String banner) {
         String host = localHost();
-        String current = FilmSourceSwitcher.currentName(app);
+        String currentVod = FilmSourceSwitcher.currentName(app);
+        String currentLive = FilmSourceSwitcher.currentLiveName(app);
         List<String[]> sources = FilmSources.all(app);
+        List<String[]> liveSources = FilmSources.allLive(app);
         List<File> pys = FilmSources.pyFiles(app);
 
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < sources.size(); i++) {
             String[] source = sources.get(i);
             rows.append("<label class=\"row\"><input type=\"radio\" name=\"pick\" value=\"").append(i)
+                    .append(i == 0 ? "\" checked>" : "\">")
+                    .append("<span class=\"name\">").append(esc(source[0])).append("</span>")
+                    .append("<span class=\"url\">").append(esc(source[1])).append("</span></label>");
+        }
+        StringBuilder liveRows = new StringBuilder();
+        for (int i = 0; i < liveSources.size(); i++) {
+            String[] source = liveSources.get(i);
+            liveRows.append("<label class=\"row\"><input type=\"radio\" name=\"livepick\" value=\"").append(i)
                     .append(i == 0 ? "\" checked>" : "\">")
                     .append("<span class=\"name\">").append(esc(source[0])).append("</span>")
                     .append("<span class=\"url\">").append(esc(source[1])).append("</span></label>");
@@ -397,22 +418,33 @@ final class ConfigServer {
                 + ".hint{color:#7f8d9b;font-size:13px}"
                 + "</style></head><body>"
                 + "<h1>数据源配置</h1>"
-                + "<p class=\"sub\">吾爱TV桌面 · 当前源：" + esc(current == null ? "未切换过" : current) + "</p>"
+                + "<p class=\"sub\">领先桌面 · 点播：" + esc(currentVod == null ? "未切换过" : currentVod)
+                + " · 直播：" + esc(currentLive == null ? "未切换过" : currentLive) + "</p>"
                 + bannerHtml
                 + "<form method=\"post\" action=\"/apply\">"
-                + "<h2>内置与已添加的源</h2>" + rows
-                + "<h2>添加自定义源</h2>"
+                + "<input type=\"hidden\" name=\"kind\" value=\"vod\">"
+                + "<h2>点播源（与直播源分开）</h2>" + rows
+                + "<h2>添加自定义点播源</h2>"
                 + "<input type=\"text\" name=\"name\" placeholder=\"名称（可不填，默认用域名）\">"
-                + "<input type=\"text\" name=\"url\" placeholder=\"配置地址，http:// 或 https:// 开头\" "
+                + "<input type=\"text\" name=\"url\" placeholder=\"点播配置地址，http:// 或 https:// 开头\" "
                 + "inputmode=\"url\" autocapitalize=\"off\" autocomplete=\"off\">"
-                + "<button type=\"submit\">应用，并让电视切到这个源</button>"
+                + "<button type=\"submit\">应用点播源</button>"
+                + "</form>"
+                + "<form method=\"post\" action=\"/apply\">"
+                + "<input type=\"hidden\" name=\"kind\" value=\"live\">"
+                + "<h2>直播源（独立维护）</h2>" + liveRows
+                + "<h2>添加自定义直播源</h2>"
+                + "<input type=\"text\" name=\"name\" placeholder=\"名称（可不填，默认用域名）\">"
+                + "<input type=\"text\" name=\"url\" placeholder=\"直播地址，m3u/txt 或含 lives 的配置\" "
+                + "inputmode=\"url\" autocapitalize=\"off\" autocomplete=\"off\">"
+                + "<button type=\"submit\">应用直播源</button>"
                 + "</form>"
                 + "<form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\">"
                 + "<h2>上传 py 文件</h2>"
                 + "<input type=\"file\" name=\"file\" accept=\".py\" onchange=\""
                 + "var b=this.form.querySelector('button');b.textContent=this.files.length?'上传 '+this.files[0].name:'上传 py 文件'\">"
                 + "<button type=\"submit\">上传 py 文件</button>"
-                + "<p class=\"hint\">上传后自动置顶为最高优先级，电视会立刻切换到这个 py 源；"
+                + "<p class=\"hint\">上传后自动置顶为最高优先级，电视会立刻切换到这个点播 py 源（不影响直播源）；"
                 + "文件由桌面常驻服务提供，设置页关掉也仍然可用。</p>"
                 + "</form>"
                 + "<h2>已上传的 py</h2>" + pyList

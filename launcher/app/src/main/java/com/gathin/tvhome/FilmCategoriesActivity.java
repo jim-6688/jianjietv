@@ -16,6 +16,7 @@ import android.widget.Toast;
  * 桌面内容页（{@link FilmHub}）也复用 {@link #openFilm}：那里传进来的是豆瓣返回的片名。
  */
 public final class FilmCategoriesActivity extends Activity {
+    private static final String LEADING_TV_PACKAGE = "com.github.tvbox.osc";
     private static final String FILM_PACKAGE = "com.fongmi.android.tv";
 
     @Override
@@ -56,6 +57,22 @@ public final class FilmCategoriesActivity extends Activity {
      */
     static void openFilm(Context context, String query) {
         PackageManager pm = context.getPackageManager();
+        // 优先领先影视（TVBox fork）：带片名直接进 FastSearchActivity 自动搜索，
+        // 无关键字（综合搜索）则进 SearchActivity 搜索首页。
+        boolean hasQuery = query != null && !query.isEmpty();
+        String activity = hasQuery ? "FastSearchActivity" : "SearchActivity";
+        Intent leading = new Intent().setClassName(LEADING_TV_PACKAGE,
+                LEADING_TV_PACKAGE + ".ui.activity." + activity);
+        leading.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (hasQuery) leading.putExtra("title", query);
+        try {
+            if (leading.resolveActivity(pm) != null) {
+                context.startActivity(leading);
+                return;
+            }
+        } catch (ActivityNotFoundException | SecurityException ignored) {
+            // 领先影视未安装：退回智能影视
+        }
         Intent launch = pm.getLeanbackLaunchIntentForPackage(FILM_PACKAGE);
         if (launch == null) launch = pm.getLaunchIntentForPackage(FILM_PACKAGE);
         if (launch == null) {

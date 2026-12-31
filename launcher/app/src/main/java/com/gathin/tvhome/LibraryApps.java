@@ -102,9 +102,10 @@ final class LibraryApps {
         return !removedFromHome && (explicitlyAdded || (tvApp && !themeHidden));
     }
 
-    /** The pill after the last Home row: show_library_pill false hides it only while the top-bar button is a way in. */
+    /** The pill after the last Home row: 本 fork 横向菜单「当前桌面」按「下」已能开应用库，
+     *  药丸不再是必要兜底入口，只跟 show_library_pill 配置走。 */
     static boolean showPill(boolean library, boolean button, boolean pill) {
-        return library && (pill || !button);
+        return library && pill;
     }
 
     /** A package on library_excluded_apps (config.xml): never offered in the catalogue, unlike hidden_apps,

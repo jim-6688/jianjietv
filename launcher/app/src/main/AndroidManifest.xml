@@ -21,6 +21,8 @@
          list (ServiceRepair). Granted with pm grant by build-and-install when a helper is enabled. -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
+    <!-- Keeps global adb_enabled=1 on firmware that turns network ADB off at boot (AdbKeep). -->
+    <uses-permission android:name="android.permission.WRITE_SETTINGS" />
     <!-- YaOS (Yandex TV OS): HDMI, AV and the tuner all play in com.yandex.tv.live, whose activities require
          this permission (protection level normal, so it is granted at install). Ignored on other TVs. -->
     <uses-permission android:name="yandex.tv.permission.ACCESS_TV_SOURCE" />
@@ -136,6 +138,22 @@
             android:taskAffinity=""
             android:screenOrientation="landscape"
             android:theme="@style/Theme.TvHome.SettingsWindow" />
+        <!-- 应用卡右键「替换为其他应用」的全屏本地应用选择页。 -->
+        <activity
+            android:name=".ReplaceAppActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.TvHome" />
+        <!-- 影视操作页：菜单键在影视/直播等内容 Tab 打开，切源、添加源、综合搜索。 -->
+        <activity
+            android:name=".FilmOpsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.TvHome" />
         <!-- The system input switcher (com.android.tv.action.VIEW_INPUTS), which is what the remote's Input
              button becomes through the TV's Live TV app or InputKeyService. Disabled here and switched on by
              MainActivity only while handle_view_inputs is true (config.xml or a theme), for sets whose stock
@@ -276,6 +294,20 @@
             <meta-data
                 android:name="android.accessibilityservice"
                 android:resource="@xml/input_key_service" />
+        </service>
+
+        <!-- Window-content-only accessibility service for TvBoxConfigSync; filters no keys. -->
+        <service
+            android:name=".TvBoxSyncService"
+            android:exported="false"
+            android:label="@string/tvbox_sync_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/tvbox_sync_service" />
         </service>
     </application>
 </manifest>

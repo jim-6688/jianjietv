@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">主畫面</string>
     <string name="inputs">輸入來源</string>
+    <string name="signal_source">訊號源</string>
     <string name="wifi">Wi-Fi</string>
     <string name="settings">設定</string>
     <string name="choose_input">輸入來源</string>
@@ -30,6 +31,11 @@
     <string name="home_settings_help">選擇原本的主畫面即可停止使用 CleanYourTV 當主畫面，要切回來時選 CleanYourTV。原本的桌面必須仍是啟用狀態，如果被安裝腳本停用了，請先用還原腳本啟用；電視也必須有系統的主畫面選擇頁。</string>
     <string name="launcher_settings">桌面設定</string>
     <string name="native_settings">原生設定</string>
+    <string name="system_settings">系統設定</string>
+    <string name="show_ip">顯示內網 / 外網 IP</string>
+    <string name="settings_group_wallpaper">壁紙喜好</string>
+    <string name="settings_group_desktop">桌面設定</string>
+    <string name="settings_group_more">更多設定</string>
     <string name="columns_label">每列 app 數量</string>
     <string name="dock_opacity_label">Dock 列不透明度</string>
     <string name="animations_state">動畫效果：%1$s</string>
@@ -47,6 +53,8 @@
     <string name="input_key_service_description">按下遙控器的輸入鍵時開啟輸入來源選單。</string>
     <string name="home_key_name">主畫面鍵</string>
     <string name="home_key_description">讓遙控器的主畫面鍵開啟這個桌面。</string>
+    <string name="tvbox_sync_name">TVBox 來源同步</string>
+    <string name="tvbox_sync_description">切換影視源時自動同步 TVBox 的設定位址，不接管遙控器按鍵。</string>
     <string name="card_prompt_title">來自 %1$s 的新卡片</string>
     <string name="card_prompt_body">%1$s 可以在主畫面顯示一張卡片。選擇隱藏的話，這個 app 原本的圖塊維持不變。</string>
     <string name="card_prompt_names">卡片名稱是「%1$s」，app 是「%2$s」。</string>
@@ -97,4 +105,24 @@
     <string name="clock_format_system">系統</string>
     <string name="clock_format_12">12 小時制</string>
     <string name="clock_format_24">24 小時制</string>
+    <string name="replace_app_title">取代應用程式</string>
+    <string name="replace_app_hint">選擇本機應用程式取代「%1$s」</string>
+    <string name="replace_app_dock">程式塢位置</string>
+    <string name="replace_app_home">主畫面位置</string>
+    <string name="replace_app_tip">確定 選擇取代 · 返回 取消</string>
+    <string name="replace_app_current">目前卡片</string>
+    <string name="replace_app_same">已是目前的應用程式</string>
+    <string name="replace_app_empty">找不到可取代的本機應用程式</string>
+    <string name="replace_app_done">已取代應用程式</string>
+    <!-- 影視操作頁：選單鍵在影視等內容 Tab 開啟 -->
+    <string name="film_ops_title">影視操作</string>
+    <string name="film_ops_section_vod">點播源</string>
+    <string name="film_ops_section_live">直播源</string>
+    <string name="film_ops_section_actions">操作</string>
+    <string name="film_ops_current">目前</string>
+    <string name="film_ops_add">添加源</string>
+    <string name="film_ops_search">綜合搜索</string>
+    <string name="film_ops_switch_ok">已切換到 %1$s</string>
+    <string name="film_ops_switch_fail">切換失敗，請確認領先影視可用</string>
+    <string name="film_ops_empty">暫無源</string>
 </resources>

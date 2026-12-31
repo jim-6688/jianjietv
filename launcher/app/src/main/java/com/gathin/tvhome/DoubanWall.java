@@ -19,28 +19,50 @@ import java.util.Map;
 
 /**
  * 从豆瓣公开接口取真实海报（与影视 App 的豆瓣站点同源）。按分类合集缓存，避免重复请求。
+ * 同时解析 card_subtitle / info 中的年份、地区、类型，供首页按分类生成筛选选项。
  * 电影用 cover.url，剧集用 pic.large/normal，两者都兼容。
  */
 final class DoubanWall {
 
-    static final class Item {
+    static final class Item implements FilmFilterData.Meta {
         final String title;
         final String poster;
         final String meta;
+        final String year;
+        final String[] genres;
+        final String[] regions;
+        final String collection;
+        final double rating;
 
         Item(String title, String poster, String meta) {
+            this(title, poster, meta, "", new String[0], new String[0], "", 0);
+        }
+
+        Item(String title, String poster, String meta, String year,
+             String[] genres, String[] regions, String collection, double rating) {
             this.title = title;
             this.poster = poster;
             this.meta = meta;
+            this.year = year == null ? "" : year;
+            this.genres = genres == null ? new String[0] : genres;
+            this.regions = regions == null ? new String[0] : regions;
+            this.collection = collection == null ? "" : collection;
+            this.rating = rating;
         }
+
+        @Override public String year() { return year; }
+        @Override public String[] genres() { return genres; }
+        @Override public String[] regions() { return regions; }
+        @Override public String collection() { return collection; }
+        @Override public double rating() { return rating; }
     }
 
     interface Callback {
         void onItems(List<Item> items);
     }
 
-    /** 分类索引（与 FilmHub.CATEGORIES 对齐）-> 豆瓣合集名。没有对应合集的分类用经典片单兜底。 */
-    private static final String[] COLLECTIONS = {
+    /** 分类索引（与 FilmHub.CATEGORIES 对齐）-> 豆瓣合集名。 */
+    static final String[] COLLECTIONS = {
             "movie_showing",    // 电影：正在上映
             "tv_hot",           // 电视剧：热门
             "tv_variety_show",  // 综艺
@@ -53,12 +75,32 @@ final class DoubanWall {
             "movie_top250",     // 音乐
     };
 
+    /** 合集中文名（筛选下拉的「片单」维度直接用它）。 */
+    static final Map<String, String> COLLECTION_NAMES = new HashMap<>();
+    static {
+        COLLECTION_NAMES.put("movie_showing", "正在上映");
+        COLLECTION_NAMES.put("movie_hot", "热播电影");
+        COLLECTION_NAMES.put("movie_top250", "豆瓣高分");
+        COLLECTION_NAMES.put("tv_hot", "热播剧集");
+        COLLECTION_NAMES.put("tv_variety_show", "热门综艺");
+        COLLECTION_NAMES.put("tv_documentary", "纪录片");
+        COLLECTION_NAMES.put("tv_animation", "少儿动画");
+        COLLECTION_NAMES.put("tv_american", "欧美剧");
+        COLLECTION_NAMES.put("tv_korean", "韩剧");
+        COLLECTION_NAMES.put("tv_japanese", "日剧");
+    }
+
     private static final Map<String, List<Item>> CACHE = new HashMap<>();
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
 
     static void fetch(Context c, int category, Callback cb) {
         int idx = Math.max(0, Math.min(category, COLLECTIONS.length - 1));
-        final String collection = COLLECTIONS[idx];
+        fetchCollection(COLLECTIONS[idx], cb);
+    }
+
+    /** 按豆瓣合集名拉取；筛选下拉可直接指定任意合集，并复用同一份内存缓存。 */
+    static void fetchCollection(String collection, Callback cb) {
+        if (collection == null || collection.isEmpty()) return;
         synchronized (CACHE) {
             List<Item> cached = CACHE.get(collection);
             if (cached != null && !cached.isEmpty()) {
@@ -82,7 +124,7 @@ final class DoubanWall {
         HttpURLConnection conn = null;
         try {
             String url = "https://m.douban.com/rexxar/api/v2/subject_collection/" + collection
-                    + "/items?start=0&count=20&for_mobile=1";
+                    + "/items?start=0&count=50&for_mobile=1";
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setConnectTimeout(9000);
             conn.setReadTimeout(9000);
@@ -114,6 +156,7 @@ final class DoubanWall {
                 }
                 if (poster == null || poster.isEmpty()) continue;
                 String meta = o.optString("card_subtitle", "");
+                if (meta.isEmpty()) meta = o.optString("info", "");
                 if (meta.isEmpty()) {
                     JSONObject rating = o.optJSONObject("rating");
                     if (rating != null) {
@@ -126,7 +169,17 @@ final class DoubanWall {
                     if (info.length() > 24) info = info.substring(0, 24);
                     meta = info;
                 }
-                out.add(new Item(title, poster, meta));
+                String[] parts = meta.split("/");
+                String year = o.optString("year", "");
+                if ((year == null || year.isEmpty()) && parts.length > 0) {
+                    String first = parts[0].trim();
+                    if (first.matches("\\d{4}.*")) year = first.substring(0, 4);
+                }
+                String[] regions = parts.length > 1 ? splitTokens(parts[1]) : new String[0];
+                String[] genres = parts.length > 2 ? splitTokens(parts[2]) : new String[0];
+                JSONObject ratingObj = o.optJSONObject("rating");
+                double score = ratingObj == null ? 0 : ratingObj.optDouble("value", 0);
+                out.add(new Item(title, poster, meta, year, genres, regions, collection, score));
             }
         } catch (Exception ignored) {
             // 网络/解析失败都返回空列表，影视墙会保留占位卡
@@ -134,5 +187,13 @@ final class DoubanWall {
             if (conn != null) conn.disconnect();
         }
         return out;
+    }
+
+    /** card_subtitle 的「类型」「地区」段是用空格分隔的多个词。 */
+    private static String[] splitTokens(String s) {
+        if (s == null) return new String[0];
+        String trimmed = s.trim();
+        if (trimmed.isEmpty()) return new String[0];
+        return trimmed.split("\\s+");
     }
 }

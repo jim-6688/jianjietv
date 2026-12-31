@@ -1,6 +1,7 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -70,6 +71,20 @@ final class HomeDrawer implements SettingsController.Host, FilmSourcesPanel.Host
     @Override
     public void openSources() {
         showSources();
+    }
+
+    /** 设置里的「信号源」：先收起抽屉回到首页，再弹出和顶栏按钮一样的输入源菜单。 */
+    @Override
+    public void openInputs() {
+        close();
+        host.showInputsFromDrawer();
+    }
+
+    /** 设置最下面的「系统设置」：收起抽屉后打开电视原生设置（SystemSettings 带 TCL 回退）。 */
+    @Override
+    public void openSystemSettings() {
+        close();
+        host.startActivity(SystemSettings.intent(host, Settings.ACTION_SETTINGS));
     }
 
     /** SettingsController / FilmSourcesPanel 都用它收起最上面一层。 */

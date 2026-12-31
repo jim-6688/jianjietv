@@ -22,10 +22,11 @@ public class GlassView extends View {
     private final RectF rect = new RectF();
     private final float density;
     private float radius;
-    /** Glow colour as 0xRRGGBB: white normally, a festival's accent (diya gold) while a festive skin is on. */
-    private int glowRgb = 0xFFFFFF;
-    /** Glow strength: the white glow stays faint, a coloured one needs more alpha to read as warm light. */
-    private int glowAlpha = 0x30;
+    /** Glow colour as 0xRRGGBB: 本 fork 默认金色（与菜单/筛选条的金色系聚焦语言一致），festival accent 可覆盖。 */
+    private static final int DEFAULT_GLOW_RGB = 0xFFD166;
+    private int glowRgb = DEFAULT_GLOW_RGB;
+    /** Glow strength: the default gold glow stays faint, a coloured one needs more alpha to read as warm light. */
+    private int glowAlpha = 0x40;
     /** glass_style rim or halo: no sheen and no fill, only the crisp rim (and, for halo, a lighter outer glow). */
     private boolean flat;
     private boolean halo;
@@ -36,7 +37,7 @@ public class GlassView extends View {
         radius = 20f * density;
         rim.setStyle(Paint.Style.STROKE);
         rim.setStrokeWidth(1.5f * density);
-        rim.setColor(0xCCFFFFFF);
+        rim.setColor(0xE6FFF3CE);
         glow.setStyle(Paint.Style.STROKE);
         // Cache the slab as a texture. The spring only changes translation, so the GPU can
         // move it without replaying clipPath and the glow on every frame. That path is
@@ -44,12 +45,13 @@ public class GlassView extends View {
         setLayerType(LAYER_TYPE_HARDWARE, null);
     }
 
-    /** Tints the rim and the outer glow; 0 restores the plain white glass. */
+    /** Tints the rim and the outer glow; 0 restores the default gold glass. */
     void setAccent(int argb) {
         if (argb == 0) {
-            glowRgb = 0xFFFFFF;
-            glowAlpha = 0x30;
-            rim.setColor(0xCCFFFFFF);
+            glowRgb = DEFAULT_GLOW_RGB;
+            glowAlpha = 0x40;
+            // 金色描边向白提亮一档，边缘仍是玻璃感而不是涂漆。
+            rim.setColor(0xE6FFF3CE);
         } else {
             glowRgb = argb & 0xFFFFFF;
             glowAlpha = 0x70;
