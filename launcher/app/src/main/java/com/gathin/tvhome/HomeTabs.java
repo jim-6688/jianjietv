@@ -32,7 +32,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 首页常驻横向菜单：当前桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 综合搜索。
+ * 首页常驻横向菜单：当前桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 播放历史 | 综合搜索。
  *
  * <p>进入影视等分类 Tab 时隐藏整个顶栏、全屏显示，菜单黑底撑满全宽、清晰大字体（目标 28px，
  * 超出格宽自动降字号）；分类内容区顶部自带一行筛选条（维度与候选项均由该分类真实数据生成，
@@ -53,9 +53,10 @@ final class HomeTabs {
         void setWallpaperActive(boolean active);
     }
 
-    private static final String[] LABELS = {"当前桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "综合搜索"};
-    private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🔍"};
+    private static final String[] LABELS = {"当前桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "播放历史", "综合搜索"};
+    private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🕘", "🔍"};
     private static final int LIVE_TAB = 1;
+    private static final int HISTORY_TAB = 8;
     // 颜色与字阶统一走 TvType（全局字体规划）：金色选中、白/85%/60% 三档层级。
     private static final int COLOR_SELECTED_TEXT = TvType.ACCENT;
     private static final int COLOR_PLAIN_TEXT = TvType.PRIMARY;
@@ -90,6 +91,7 @@ final class HomeTabs {
     private final ImageView tabBg;
     private final RecyclerView wall;
     private final RecyclerView liveGrid;
+    private final RecyclerView historyGrid;
     private final View searchBox;
     private final EditText searchInput;
     private final View filterBarScroll;
@@ -102,6 +104,7 @@ final class HomeTabs {
     private final List<String> optionLabels = new ArrayList<>();
     private final WallAdapter wallAdapter;
     private final LiveAdapter liveAdapter;
+    private final HistoryAdapter historyAdapter;
     private final Map<Integer, List<WallAdapter.Item>> poolCache = new HashMap<>();
     private final Map<String, List<WallAdapter.Item>> collectionCache = new HashMap<>();
     private final Map<Integer, String> activeFilters = new HashMap<>();
@@ -112,6 +115,7 @@ final class HomeTabs {
     private boolean initialized;
     private int loadToken = 0;
     private int liveToken = 0;
+    private int historyToken = 0;
     private int cardHeight;
     private int liveCardHeight;
     private String lastBgUrl;
@@ -146,6 +150,7 @@ final class HomeTabs {
         this.tabBg = activity.findViewById(R.id.tabBg);
         this.wall = activity.findViewById(R.id.tabWall);
         this.liveGrid = activity.findViewById(R.id.liveGrid);
+        this.historyGrid = activity.findViewById(R.id.historyGrid);
         this.searchBox = activity.findViewById(R.id.tabSearch);
         this.searchInput = activity.findViewById(R.id.tabSearchInput);
         this.filterBarScroll = activity.findViewById(R.id.filterBarScroll);
@@ -182,6 +187,22 @@ final class HomeTabs {
                 if (Math.abs(next - liveCardHeight) > 2) {
                     liveCardHeight = next;
                     liveAdapter.notifyDataSetChanged();
+                }
+            }
+        });
+
+        historyAdapter = new HistoryAdapter();
+        historyGrid.setLayoutManager(new GridLayoutManager(activity, COLUMNS));
+        historyGrid.setAdapter(historyAdapter);
+        historyGrid.setHasFixedSize(true);
+        historyGrid.setItemViewCacheSize(4);
+        historyGrid.addItemDecoration(new SpaceDecoration());
+        historyGrid.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (b - t != ob - ot || r - l != or - ol) {
+                int next = computeCardHeight();
+                if (Math.abs(next - cardHeight) > 2) {
+                    cardHeight = next;
+                    historyAdapter.notifyDataSetChanged();
                 }
             }
         });
@@ -230,6 +251,7 @@ final class HomeTabs {
         int gap = px(10);
         wall.setPadding(gap / 2, gap / 2, gap / 2, gap / 2);
         liveGrid.setPadding(gap / 2, gap / 2, gap / 2, gap / 2);
+        historyGrid.setPadding(gap / 2, gap / 2, gap / 2, gap / 2);
         if (filterPanel != null) {
             ViewGroup.LayoutParams lp = filterPanel.getLayoutParams();
             if (lp != null) {
@@ -589,6 +611,7 @@ final class HomeTabs {
             updateFilterBar();
             wallAdapter.setItems(new ArrayList<>());
             liveGrid.setVisibility(View.GONE);
+            historyGrid.setVisibility(View.GONE);
             tabEmpty.setText("没有符合条件的影片，请调整筛选");
             tabPanel.setAlpha(1f);
             if (focusMenu) tabs[selected].requestFocus();
@@ -608,8 +631,22 @@ final class HomeTabs {
             filterBarScroll.setVisibility(View.GONE);
             wall.setVisibility(View.GONE);
             liveGrid.setVisibility(View.GONE);
+            historyGrid.setVisibility(View.GONE);
+            tabEmpty.setVisibility(View.GONE);
             searchBox.setVisibility(View.VISIBLE);
             setBackground(null);
+            if (focusMenu) tabs[selected].requestFocus();
+            return;
+        }
+        if (selected == HISTORY_TAB) {
+            loadToken++;
+            filterBarScroll.setVisibility(View.GONE);
+            wall.setVisibility(View.GONE);
+            liveGrid.setVisibility(View.GONE);
+            searchBox.setVisibility(View.GONE);
+            historyGrid.setVisibility(View.VISIBLE);
+            setBackground(null);
+            loadHistory(focusMenu);
             if (focusMenu) tabs[selected].requestFocus();
             return;
         }
@@ -617,6 +654,7 @@ final class HomeTabs {
             loadToken++;
             filterBarScroll.setVisibility(View.GONE);
             wall.setVisibility(View.GONE);
+            historyGrid.setVisibility(View.GONE);
             searchBox.setVisibility(View.GONE);
             liveGrid.setVisibility(View.VISIBLE);
             setBackground(null);
@@ -626,6 +664,7 @@ final class HomeTabs {
         }
         wall.setVisibility(View.VISIBLE);
         liveGrid.setVisibility(View.GONE);
+        historyGrid.setVisibility(View.GONE);
         searchBox.setVisibility(View.GONE);
         tabEmpty.setText("没有符合条件的影片，请调整筛选");
         updateFilterBar();
@@ -873,6 +912,7 @@ final class HomeTabs {
                 if (selected == 0) host.enterDesktop();
                 else if (selected == LABELS.length - 1) searchInput.requestFocus();
                 else if (selected == LIVE_TAB) focusLiveGrid();
+                else if (selected == HISTORY_TAB) focusHistoryGrid();
                 else if (hasFilterBar(selected)) focusFilterBar();
                 else focusWall();
                 return true;
@@ -931,6 +971,7 @@ final class HomeTabs {
                 || (grid.getVisibility() == View.VISIBLE && focusInside(grid))
                 || (wall.getVisibility() == View.VISIBLE && focusInside(wall))
                 || (liveGrid.getVisibility() == View.VISIBLE && focusInside(liveGrid))
+                || (historyGrid.getVisibility() == View.VISIBLE && focusInside(historyGrid))
                 || (searchBox.getVisibility() == View.VISIBLE && focusInside(searchBox));
     }
 
@@ -965,6 +1006,37 @@ final class HomeTabs {
             RecyclerView.ViewHolder vh = liveGrid.findViewHolderForAdapterPosition(0);
             if (vh != null) vh.itemView.requestFocus();
         });
+    }
+
+    private void focusHistoryGrid() {
+        historyGrid.post(() -> {
+            RecyclerView.ViewHolder vh = historyGrid.findViewHolderForAdapterPosition(0);
+            if (vh != null) vh.itemView.requestFocus();
+        });
+    }
+
+    /** 读取领先影视的真实播放历史（影视端本地服务 do=history）；每次进入该 Tab 都刷新。 */
+    private void loadHistory(boolean focusMenu) {
+        final int token = ++historyToken;
+        historyAdapter.setItems(new ArrayList<>());
+        tabEmpty.setVisibility(View.VISIBLE);
+        tabEmpty.setText("正在加载播放历史…");
+        new Thread(() -> {
+            String json = FilmSourceSwitcher.fetchHistory(activity);
+            final List<FilmHistory.Entry> result = json == null
+                    ? new ArrayList<>() : FilmHistory.parse(json);
+            activity.runOnUiThread(() -> {
+                if (token != historyToken || selected != HISTORY_TAB) return;
+                historyAdapter.setItems(result);
+                tabEmpty.setVisibility(result.isEmpty() ? View.VISIBLE : View.GONE);
+                if (result.isEmpty()) {
+                    tabEmpty.setText(json == null
+                            ? "未读取到播放历史，请确认已安装领先影视"
+                            : "还没有播放记录，在影视里看过之后会出现在这里");
+                }
+                if (focusMenu) menu.post(() -> tabs[selected].requestFocus());
+            });
+        }, "home-film-history").start();
     }
 
     /** 直播源切换后清掉频道缓存，下次进入或当前在直播 Tab 时重新拉取。 */
@@ -1044,6 +1116,86 @@ final class HomeTabs {
                 card = v.findViewById(R.id.liveCard);
                 name = v.findViewById(R.id.liveName);
                 group = v.findViewById(R.id.liveGroup);
+            }
+        }
+    }
+
+    /** 播放历史卡：海报 + 片名 + 「看到第几集 · 时间」，点选让领先影视打开详情页续播。 */
+    private final class HistoryAdapter extends RecyclerView.Adapter<HistoryAdapter.VH> {
+        final List<FilmHistory.Entry> items = new ArrayList<>();
+
+        void setItems(List<FilmHistory.Entry> next) {
+            if (items == next || (items.isEmpty() && next.isEmpty())) return;
+            items.clear();
+            items.addAll(next);
+            notifyDataSetChanged();
+        }
+
+        @Override
+        public VH onCreateViewHolder(ViewGroup parent, int type) {
+            return new VH(LayoutInflater.from(activity).inflate(R.layout.item_film_poster, parent, false));
+        }
+
+        @Override
+        public void onBindViewHolder(VH h, int pos) {
+            FilmHistory.Entry e = items.get(pos);
+            ViewGroup.LayoutParams lp = h.card.getLayoutParams();
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = cardHeight;
+            h.card.setLayoutParams(lp);
+            int nameMax = Math.max(px(60), historyGrid.getWidth() / COLUMNS - px(48));
+            h.name.setTypeface(Typeface.DEFAULT_BOLD, Typeface.BOLD);
+            autoFitText(h.name, e.name, nameMax, px(POSTER_FONT_PX));
+            h.name.setText(e.name);
+            String sub = e.subtitle();
+            if (sub.isEmpty()) {
+                h.meta.setVisibility(View.GONE);
+            } else {
+                h.meta.setVisibility(View.VISIBLE);
+                h.meta.setText(sub);
+            }
+            h.emoji.setText("🕘");
+            if (e.pic == null || e.pic.isEmpty()) {
+                h.poster.setTag(null);
+                h.poster.setImageDrawable(null);
+                h.poster.setAlpha(0f);
+            } else {
+                h.poster.setAlpha(1f);
+                PosterLoader.load(h.poster, e.pic);
+            }
+            h.card.setOnFocusChangeListener((v, focused) -> {
+                v.setScaleX(focused ? 1.04f : 1f);
+                v.setScaleY(focused ? 1.04f : 1f);
+                v.setElevation(focused ? px(8) : 0);
+            });
+            h.card.setOnClickListener(v -> new Thread(() -> {
+                boolean ok = FilmSourceSwitcher.playHistory(activity, e);
+                if (!ok) {
+                    activity.runOnUiThread(() -> android.widget.Toast.makeText(activity.getApplicationContext(),
+                            "打开失败：" + e.name, android.widget.Toast.LENGTH_SHORT).show());
+                }
+            }, "home-history-play").start());
+        }
+
+        @Override
+        public int getItemCount() {
+            return items.size();
+        }
+
+        final class VH extends RecyclerView.ViewHolder {
+            final View card;
+            final TextView emoji;
+            final TextView name;
+            final TextView meta;
+            final ImageView poster;
+
+            VH(View v) {
+                super(v);
+                card = v.findViewById(R.id.poster);
+                emoji = v.findViewById(R.id.emoji);
+                name = v.findViewById(R.id.name);
+                meta = v.findViewById(R.id.meta);
+                poster = v.findViewById(R.id.posterImage);
             }
         }
     }

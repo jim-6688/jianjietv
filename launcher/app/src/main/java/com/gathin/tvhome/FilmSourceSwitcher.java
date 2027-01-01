@@ -297,6 +297,80 @@ final class FilmSourceSwitcher {
         }
     }
 
+    /** 从领先影视本地服务拉取播放历史（按最近观看排序），失败返回 null。 */
+    static String fetchHistory(Context ctx) {
+        Context app = ctx.getApplicationContext();
+        int port = waitForTvBox(1500L);
+        boolean launched = false;
+        if (port <= 0 && launch(app, TVBOX_PACKAGE)) {
+            launched = true;
+            port = waitForTvBox(WAIT_TIMEOUT_MS);
+        }
+        if (port <= 0) return null;
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/action").openConnection();
+            conn.setConnectTimeout(2000);
+            conn.setReadTimeout(10000);
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            try (java.io.OutputStream os = conn.getOutputStream()) {
+                os.write("do=history".getBytes("UTF-8"));
+            }
+            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
+            return read(conn);
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (conn != null) conn.disconnect();
+            // 只是后台拉起领先影视取历史，取完把桌面带回前台。
+            if (launched) {
+                Intent back = new Intent(app, MainActivity.class);
+                back.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                app.startActivity(back);
+            }
+        }
+    }
+
+    /** 让领先影视按历史记录打开详情页（沿用上次看到第几集）；返回是否下发成功。 */
+    static boolean playHistory(Context ctx, FilmHistory.Entry entry) {
+        if (entry == null || entry.id.isEmpty() || entry.key.isEmpty()) return false;
+        Context app = ctx.getApplicationContext();
+        int port = waitForTvBox(1500L);
+        if (port <= 0) {
+            if (!launch(app, TVBOX_PACKAGE)) return false;
+            port = waitForTvBox(WAIT_TIMEOUT_MS);
+        }
+        if (port <= 0) return false;
+        for (int i = 0; i < 2; i++) {
+            HttpURLConnection conn = null;
+            try {
+                String body = "do=playhistory"
+                        + "&key=" + URLEncoder.encode(entry.key, "UTF-8")
+                        + "&id=" + URLEncoder.encode(entry.id, "UTF-8")
+                        + "&title=" + URLEncoder.encode(entry.name, "UTF-8")
+                        + "&picture=" + URLEncoder.encode(entry.pic == null ? "" : entry.pic, "UTF-8");
+                conn = (HttpURLConnection) new URL("http://127.0.0.1:" + port + "/action").openConnection();
+                conn.setConnectTimeout(2000);
+                conn.setReadTimeout(6000);
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                try (java.io.OutputStream os = conn.getOutputStream()) {
+                    os.write(body.getBytes("UTF-8"));
+                }
+                drain(conn);
+                if (conn.getResponseCode() == HttpURLConnection.HTTP_OK) return true;
+            } catch (Exception ignored) {
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+            sleep(400L);
+        }
+        return false;
+    }
+
     /** 让领先影视直接播放指定直播频道；返回是否下发成功。 */
     static boolean playLiveChannel(Context ctx, String channel) {
         Context app = ctx.getApplicationContext();

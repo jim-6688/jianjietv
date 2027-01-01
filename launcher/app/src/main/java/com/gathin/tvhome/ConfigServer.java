@@ -31,7 +31,7 @@ import java.util.Map;
  *   <li>{@code GET /py/<名字>}：把上传的 py 原样提供给影视 App；</li>
  *   <li>{@code GET /agg/vod}：把聚合配置（{@link FilmSourceAggregator} 生成的文件）提供给影视 App；
  *   </li>
- *   <li>{@code GET /live/4k.m3u}：内置的 4K 超高清直播清单（{@link Live4k}）。</li>
+ *   <li>{@code GET /live/4k.m3u}：内置直播清单（{@link Live4k}，含 4K/央视/卫视/特色频道）。</li>
  * </ul>
  *
  * <p>服务随桌面进程常驻：上传的 py 就是影视 App 的配置地址，设置页关掉也不能让这个地址 404。
@@ -224,7 +224,7 @@ final class ConfigServer {
             } else if ("GET".equals(method) && path.equals(FilmSourceAggregator.AGG_PATH)) {
                 serveAgg(out);
             } else if ("GET".equals(method) && path.equals(Live4k.PATH)) {
-                send(out, 200, "audio/x-mpegurl; charset=utf-8", Live4k.m3u());
+                send(out, 200, "audio/x-mpegurl; charset=utf-8", Live4k.m3u(app));
             } else if ("GET".equals(method) && (path.equals("/") || path.isEmpty())) {
                 send(out, 200, "text/html; charset=utf-8", page(null));
             } else {

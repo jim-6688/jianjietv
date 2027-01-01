@@ -671,6 +671,18 @@
                         android:scrollbars="none"
                         android:visibility="gone" />
 
+                    <!-- 播放历史网格：「播放历史」专用，读领先影视观看记录，海报 + 看到第几集，点选续播。 -->
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/historyGrid"
+                        android:layout_width="match_parent"
+                        android:layout_height="0dp"
+                        android:layout_weight="1"
+                        android:clipToPadding="false"
+                        android:clipChildren="false"
+                        android:overScrollMode="never"
+                        android:scrollbars="none"
+                        android:visibility="gone" />
+
                     <LinearLayout
                         android:id="@+id/tabSearch"
                         android:layout_width="match_parent"

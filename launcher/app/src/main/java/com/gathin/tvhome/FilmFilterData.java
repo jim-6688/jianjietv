@@ -47,6 +47,7 @@ final class FilmFilterData {
             {"movie_top250", "movie_showing", "tv_variety_show"},                     // 音乐
             {"tv_animation"},                                                         // 儿童
             {"tv_documentary"},                                                       // 纪录片
+            {},                                                                       // 播放历史（来自领先影视观看记录）
             {}                                                                        // 综合搜索
     };
 
@@ -60,6 +61,7 @@ final class FilmFilterData {
             {},
             {"动画题材", "地区", "评分档"},
             {"纪录题材", "地区", "评分档"},
+            {},                                                                       // 播放历史
             {}
     };
 
@@ -73,6 +75,7 @@ final class FilmFilterData {
             {},
             {DIM_GENRE, DIM_REGION, DIM_RATING},
             {DIM_GENRE, DIM_REGION, DIM_RATING},
+            {},                                                                       // 播放历史
             {}
     };
 
