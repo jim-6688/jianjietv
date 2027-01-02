@@ -8,11 +8,16 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileReader;
+import java.io.FileWriter;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -52,9 +57,9 @@ final class WallpaperVideo {
         List<String> raw;
         if (manifest == null || manifest.isEmpty() || MANIFEST_AERIAL.equals(manifest)) {
             raw = fromAssets(ctx, "aerials.json");
-        } else if (manifest.startsWith("http://") || manifest.startsWith("https://")) {
+        } else if (isRemote(manifest)) {
             List<String> cached = cache.get(manifest);
-            return cached != null ? cached : Collections.emptyList();
+            return cached != null ? cached : diskUrls(ctx, manifest);
         } else {
             raw = fromAssets(ctx, manifest);
         }
@@ -63,17 +68,54 @@ final class WallpaperVideo {
 
     /** Fetch a remote manifest (a JSON {"videos":[{"url":...}]}) off the UI thread, then call back on the UI thread. */
     static void fetchRemote(String manifest, ManifestCallback cb) {
-        fetchRemote(manifest, WallpaperFilter.Rules.defaults(), cb);
+        fetchRemote(null, manifest, WallpaperFilter.Rules.defaults(), cb);
     }
 
     /** As {@link #fetchRemote(String, ManifestCallback)} with explicit host/keyword/resolution/count rules. */
     static void fetchRemote(String manifest, WallpaperFilter.Rules rules, ManifestCallback cb) {
+        fetchRemote(null, manifest, rules, cb);
+    }
+
+    /** With a Context: remember the fetched list on disk so a cold start has clips before the network returns. */
+    static void fetchRemote(Context ctx, String manifest, WallpaperFilter.Rules rules, ManifestCallback cb) {
         worker.execute(() -> {
             List<String> result = WallpaperFilter.videos(fromUrl(manifest), rules);
-            if (!result.isEmpty()) cache.put(manifest, result);
+            if (!result.isEmpty()) {
+                cache.put(manifest, result);
+                saveDiskUrls(ctx, manifest, result);
+            }
             final List<String> out = result;
             new Handler(Looper.getMainLooper()).post(() -> cb.onUrls(out));
         });
+    }
+
+    private static File cacheFile(Context ctx, String manifest) {
+        File base = ctx == null ? null : Config.dir(ctx);
+        return base == null ? null : new File(new File(base, "videomanifests"),
+                Math.abs(manifest.hashCode()) + ".txt");
+    }
+
+    private static List<String> diskUrls(Context ctx, String manifest) {
+        File f = cacheFile(ctx, manifest);
+        if (f == null || !f.isFile()) return Collections.emptyList();
+        List<String> out = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new FileReader(f))) {
+            for (String line; (line = r.readLine()) != null; ) {
+                String url = line.trim();
+                if (url.startsWith("http://") || url.startsWith("https://")) out.add(url);
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private static void saveDiskUrls(Context ctx, String manifest, List<String> urls) {
+        File f = cacheFile(ctx, manifest);
+        if (f == null) return;
+        File parent = f.getParentFile();
+        if (!parent.mkdirs() && !parent.isDirectory()) return;
+        try (FileWriter w = new FileWriter(f, false)) {
+            for (String url : urls) w.write(url + '\n');
+        } catch (Exception ignored) { }
     }
 
     static boolean isRemote(String manifest) {

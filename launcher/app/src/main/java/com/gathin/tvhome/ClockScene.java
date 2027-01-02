@@ -2,6 +2,7 @@ package com.gathin.tvhome;
 
 import android.animation.ArgbEvaluator;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -59,7 +60,6 @@ final class ClockScene {
     /** clock_wallpaper with a collection: the pictures, how long each lasts, and how the next one is picked. */
     private List<File> rotation;
     private long rotationMs;
-    private long shownMs;
     private String order;
     private Map<String, Set<String>> moods;
     private String latitude, longitude;
@@ -70,7 +70,7 @@ final class ClockScene {
             moveClock();
             shiftGlow();
             advanceWallpaper();
-            handler.postDelayed(this, MOVE_MS);
+            handler.postDelayed(this, Math.max(1_000L, MOVE_MS - System.currentTimeMillis() % MOVE_MS));
         }
     };
 
@@ -95,7 +95,7 @@ final class ClockScene {
             content.animate().alpha(1f).setDuration(1200).start();
         });
         handler.removeCallbacks(tick);
-        handler.postDelayed(tick, MOVE_MS);
+        handler.postDelayed(tick, Math.max(1_000L, MOVE_MS - System.currentTimeMillis() % MOVE_MS));
         clockRefresh.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
@@ -203,18 +203,19 @@ final class ClockScene {
         }
     }
 
-    /** Step to the next picture once its turn is up; the tick already runs every minute. */
+    /** Step to the next picture once its wall-clock turn is up, sharing Home's "changed" deadline. */
     private void advanceWallpaper() {
         if (rotation == null || rotationMs <= 0 || rotation.size() < 2) return;
-        shownMs += MOVE_MS;
-        if (shownMs < rotationMs) return;
-        shownMs = 0;
+        SharedPreferences prefs = content.getContext().getSharedPreferences("wallpaper_rotation", Context.MODE_PRIVATE);
+        if (!WallpaperRotation.due(prefs.getLong("changed", 0), System.currentTimeMillis(), rotationMs)) return;
         // The same pick as Home's, so a shuffled collection stays shuffled and wallpaper_moods still
         // decides what may show at this hour.
         File next = WallpaperRotation.pick(playable(), wallpaperFile.getName(), order, random);
         if (next.equals(wallpaperFile)) return;   // a mood group of one
         wallpaperFile = next;
         wallpaperShown = false;
+        prefs.edit().putString("image", next.getName())
+                .putLong("changed", System.currentTimeMillis()).apply();
         loadWallpaper();
     }
 

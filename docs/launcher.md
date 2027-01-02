@@ -94,11 +94,17 @@ The rest of the picture, wallpaper and clock choices live in the settings drawer
 
 - **Background opacity** 100%, 70%, 50% or 30%, which also sets the top bar, the weather card and this
   drawer's own panel (`dock_opacity`; 30 when a theme names nothing).
-- **Rotation interval**: **1 hour**, **1 day**, or **Theme**. Picks how often a rotating collection changes
-  picture, and with **360 wallpapers** on, how often a new batch is fetched (following the theme keeps the
-  old 6-hour throttle). A theme sets the same thing with `wallpaper_rotation_minutes`.
+- **Static / Dynamic wallpaper** picks a rotating picture collection or a muted, looping video clip.
+  Both follow the same **rotation interval**: **Immediate** (hold the current one), **1 hour**, or
+  **24 hours**; a theme can set `wallpaper_rotation_minutes` instead. Rotation is scheduled against an
+  absolute wall-clock deadline shared with the clock screensaver, so a delayed tick, Home being covered
+  or the TV sleeping does not accumulate drift.
 - **360 wallpapers (live)** on or off, and **Refresh wallpaper**, which changes the picture now and fetches
-  a fresh batch.
+  a fresh batch. Apple stills, 360 and remote manifests all apply the same URL-level filter before
+  downloading (direct http(s) media links, host allow/deny lists, keywords, weather category), cap new
+  additions per pass with **New wallpapers per fetch**, and throttle acquisition to the rotation cadence.
+  Shuffled stills avoid recently shown pictures; video clips advance in order, skip a failed URL before
+  falling back to stills, and a remote video manifest is cached on disk for cold starts.
 - **★ (top bar)** saves or unsaves the picture currently on screen with one tap. The star turns
   champagne gold while that picture is saved, and follows the rotation as the picture changes.
   Long-press it to open **Wallpaper favourites** without going into settings. Video wallpaper has no

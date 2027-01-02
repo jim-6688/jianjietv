@@ -1,5 +1,6 @@
 package com.gathin.tvhome;
 
+import android.view.animation.DecelerateInterpolator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
@@ -62,8 +63,11 @@ final class WallpaperPlayer {
     private String currentVideoUrl = "";
     /** The favourite clip last pinned for playback; empty means the manifest picks clips at random. */
     private String pinnedUrl = "";
+    /** 最近展示过的静态图，随机轮换时避开短周期重复。 */
+    private final List<String> recentStillNames = new ArrayList<>();
+    /** 连续播放失败的片数；先跳过坏片，超过上限才退回静态壁纸。 */
+    private int videoFailures;
     private int lastVideoW, lastVideoH;
-    private final Random videoRandom = new Random();
     private final int width;
     /** config wallpaper_true_color: ARGB_8888 instead of RGB_565. */
     private final Bitmap.Config bitmapConfig;
@@ -127,15 +131,18 @@ final class WallpaperPlayer {
             } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
                 // Remote manifest: no URLs cached yet. Fetch off the UI thread; build the layer when they arrive.
                 videoPending = true;
-                WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
+                WallpaperVideo.fetchRemote(context, config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                     if (videoView == null && !urls.isEmpty()) setupVideoLayer(context, urls);
                 });
             }
         }
-        if (!videoPending && videoView == null && config.wallpaperEnabled && !files.isEmpty()) {
+        // 远程动态清单尚未拉回时，先铺静态图占位，等视频首帧就绪再撤掉，避免开机露出纯色。
+        if (videoView == null && config.wallpaperEnabled && !files.isEmpty()) {
             root.addView(image, 0, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            Log.i("TvHome.Tone", "showFirst start, files=" + files.size());
+            String previous = preferences.getString("image", "");
+            if (!previous.isEmpty()) rememberRecent(previous);
+            Log.i("TvHome.Tone", "showFirst start, files=" + files.size() + ", videoPending=" + videoPending);
             showFirst();
         }
     }
@@ -157,12 +164,10 @@ final class WallpaperPlayer {
                 // The picture covers the whole screen: the root's plain colour under it is overdraw.
                 root.setBackground(null);
                 displayed = first.getName();
-                recordCurrent(first);
+                rememberRecent(displayed);
+                // 同一张图冷启动时保留原 changed，这样离开期间若已过轮换周期，回到首页会立刻换图。
+                recordCurrent(first, displayed.equals(previous) ? 0 : System.currentTimeMillis());
                 showCaption(false);
-                if (!displayed.equals(previous)) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
                 return;
             }
             files.remove(first);   // unreadable or over 4K: try another, or keep the plain colour
@@ -211,7 +216,7 @@ final class WallpaperPlayer {
                 if (!list.isEmpty()) {
                     bringUpVideo(context, list);
                 } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
-                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
+                    WallpaperVideo.fetchRemote(context, config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                         if (!urls.isEmpty() && videoView == null && !closed) bringUpVideo(context, urls);
                     });
                 }
@@ -220,15 +225,16 @@ final class WallpaperPlayer {
             // 已在视频模式：收藏列表里选中的片源变了就换片（或取消固定后恢复随机）。
             if (!pinned.equals(pinnedUrl) || !list.equals(videoUrls)) {
                 pinnedUrl = pinned;
+                videoFailures = 0;
                 if (!list.isEmpty()) {
-                    videoUrls = list;
+                    videoUrls = new ArrayList<>(list);
                     playOne();
                     if (active && player != null) player.play();
                 } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
                     // 远程 manifest 还没缓存：拉到片源再换，别一直停在旧片上。
-                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
+                    WallpaperVideo.fetchRemote(context, config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                         if (!urls.isEmpty() && videoView != null && !closed) {
-                            videoUrls = urls;
+                            videoUrls = new ArrayList<>(urls);
                             playOne();
                             if (active && player != null) player.play();
                         }
@@ -265,7 +271,7 @@ final class WallpaperPlayer {
     }
 
     /**
-     * 片源：收藏列表里指定的那一条动态壁纸优先（固定播放），否则用 manifest 的全部片源随机轮换。
+     * 片源：收藏列表里指定的那一条动态壁纸优先（固定播放），否则用筛选后的 manifest 片源按序轮换。
      * 这样点收藏列表里的一条视频就能真正把它播出来，而不是继续随机。
      */
     private List<String> videoSources(Context context, Config config) {
@@ -339,7 +345,7 @@ final class WallpaperPlayer {
         if (list == null || list.isEmpty()) return false;
         videoMode = true;
         recordCurrent(null);   // no still path to copy; playOne() records the clip URL for the star
-        videoUrls = list;
+        videoUrls = new ArrayList<>(list);
         // TextureView instead of media3-ui's PlayerView: keeps the dependency to the already-cached
         // media3-exoplayer and lets us paint a centerCrop transform by hand. It throws on any background
         // drawable ("TextureView doesn't support displaying a background drawable"), so the plain colour
@@ -374,7 +380,16 @@ final class WallpaperPlayer {
 
             @Override
             public void onPlayerError(PlaybackException error) {
-                fallBackToStills(error.getMessage());
+                // 单条片源坏了先换下一条，别因为一个失效链接就整个退回静态。
+                if (videoUrls != null && videoUrls.size() > 1 && videoFailures < videoUrls.size() - 1) {
+                    videoFailures++;
+                    Log.w("TvHome.Wallpaper", "clip failed (" + videoFailures + "): "
+                            + currentVideoUrl + " -> " + error.getMessage());
+                    videoUrls.remove(currentVideoUrl);
+                    playNextVideo();
+                } else {
+                    fallBackToStills(error.getMessage());
+                }
             }
         });
         // setVideoTextureView installs the player's own SurfaceTextureListener, which is how it learns the texture is
@@ -401,17 +416,44 @@ final class WallpaperPlayer {
         return true;
     }
 
-    /** Picks a random clip from the manifest and prepares it (playing waits for start()). */
+    /** 冷启动 / 切换片源时按序选片（记住位置），避免每次启动都随机抽到同一条。 */
     private void playOne() {
         if (videoUrls == null || videoUrls.isEmpty() || player == null) return;
-        String url = videoUrls.get(videoRandom.nextInt(videoUrls.size()));
+        int index = preferences.getInt("video_index", 0) % videoUrls.size();
+        playVideo(index);
+    }
+
+    /** 顺序播下一条；到末尾回到第一条，配合轮换间隔形成可预期的片源节奏。 */
+    private void playNextVideo() {
+        if (videoUrls == null || videoUrls.isEmpty() || player == null) return;
+        int index = videoUrls.indexOf(currentVideoUrl);
+        playVideo((index + 1) % videoUrls.size());
+    }
+
+    private void playVideo(int index) {
+        String url = videoUrls.get(Math.max(0, index) % videoUrls.size());
         try {
             player.setMediaItem(MediaItem.fromUri(url));
             player.prepare();
-            // 记下正在播放的那一条，星标按钮据此收藏动态壁纸。
+            if (active) player.play();
+            // 记下正在播放的那一条，星标按钮据此收藏动态壁纸，并重置本片计时。
             recordCurrentVideo(url);
+            preferences.edit().putInt("video_index", index % videoUrls.size()).apply();
         } catch (Exception e) {
             Log.w("TvHome.Wallpaper", "video wallpaper failed to prepare " + url + ": " + e.getMessage());
+        }
+    }
+
+    /** 动态壁纸按与静态相同的间隔换片；收藏里固定了某一条时保持不动。 */
+    private void updateVideo() {
+        if (player == null || videoUrls == null || videoUrls.isEmpty()) return;
+        if (!pinnedUrl.isEmpty()) return;
+        long changed = preferences.getLong("changed", 0);
+        if (!WallpaperRotation.due(changed, System.currentTimeMillis(), interval)) return;
+        if (videoUrls.size() > 1) {
+            playNextVideo();
+        } else {
+            preferences.edit().putLong("changed", System.currentTimeMillis()).apply();
         }
     }
 
@@ -424,6 +466,7 @@ final class WallpaperPlayer {
         videoMode = false;
         videoUrls = null;
         currentVideoUrl = "";
+        videoFailures = 0;
         preferences.edit().remove(WallpaperFavorites.VIDEO_CURRENT_KEY).apply();
         if (player != null) {
             player.release();
@@ -470,16 +513,46 @@ final class WallpaperPlayer {
         decoder.shutdownNow();
     }
 
+    /**
+     * 距下一次精确轮换还剩多少毫秒；{@link Long#MAX_VALUE} 表示当前不需要定时换图。
+     * 用墙上时钟的到期时刻调度，而不是累加 60 秒的 tick，因此暂停、休眠或 tick 延迟都不会累积误差。
+     */
+    long nextRotationDelay() {
+        if (closed || !active || interval <= 0) return Long.MAX_VALUE;
+        if (videoMode) {
+            if (pinnedUrl.isEmpty() && videoUrls != null && !videoUrls.isEmpty())
+                return Math.max(0L, WallpaperRotation.nextDue(preferences.getLong("changed", 0), interval)
+                        - System.currentTimeMillis());
+            return Long.MAX_VALUE;
+        }
+        if (files.isEmpty()) return Long.MAX_VALUE;
+        return Math.max(0L, WallpaperRotation.nextDue(preferences.getLong("changed", 0), interval)
+                - System.currentTimeMillis());
+    }
+
+    /** 最近展示记录：随机轮换时避开刚看过的几张。 */
+    private void rememberRecent(String name) {
+        if (name == null || name.isEmpty()) return;
+        recentStillNames.remove(name);
+        recentStillNames.add(name);
+        int max = Math.min(6, Math.max(1, files.size() / 2));
+        while (recentStillNames.size() > max) recentStillNames.remove(0);
+    }
+
     void update() {
-        if (videoMode) return; // a streaming clip, not a rotating picture collection
-        if (!active || closed || loading || files.isEmpty()) return;
+        if (!active || closed) return;
+        if (videoMode) {
+            updateVideo();
+            return;
+        }
+        if (loading || files.isEmpty()) return;
         String previous = preferences.getString("image", "");
         // A picture outside the time of day's group (the group changed) is replaced at once, not after the interval.
         List<File> playable = playable();
         File selected = WallpaperRotation.find(playable, previous);
         long changed = preferences.getLong("changed", 0);
         if (selected == null || WallpaperRotation.due(changed, System.currentTimeMillis(), interval)) {
-            selected = WallpaperRotation.pick(playable, previous, order, random);
+            selected = WallpaperRotation.pick(playable, previous, recentStillNames, order, random);
         }
         if (selected == null || selected.getName().equals(displayed)) return;
         File next = selected;
@@ -498,14 +571,11 @@ final class WallpaperPlayer {
                     update();
                     return;
                 }
-                show(decoded.bitmap, decoded.tone);
                 displayed = next.getName();
+                rememberRecent(displayed);
                 recordCurrent(next);
+                show(decoded.bitmap, decoded.tone, true);
                 showCaption(true);
-                if (!displayed.equals(previous) || changed == 0) {
-                    preferences.edit().putString("image", displayed)
-                            .putLong("changed", System.currentTimeMillis()).apply();
-                }
             });
         });
     }
@@ -583,30 +653,52 @@ final class WallpaperPlayer {
      * the favourites folder. Video mode passes null: there is no still to favourite.
      */
     private void recordCurrent(File file) {
+        recordCurrent(file, System.currentTimeMillis());
+    }
+
+    /** {@code changedAt <= 0} keeps the previous deadline (cold start showing the same picture). */
+    private void recordCurrent(File file, long changedAt) {
         // A still picture is on screen: it becomes the favourite target, and any clip marker is stale.
         currentVideoUrl = "";
-        preferences.edit().putString("path", file == null ? "" : file.getAbsolutePath())
-                .remove(WallpaperFavorites.VIDEO_CURRENT_KEY).apply();
+        SharedPreferences.Editor editor = preferences.edit()
+                .putString("path", file == null ? "" : file.getAbsolutePath())
+                .remove(WallpaperFavorites.VIDEO_CURRENT_KEY);
+        if (changedAt > 0) editor.putLong("changed", changedAt);
+        editor.apply();
     }
 
     /** A streamed clip is on screen: the star saves this URL, and there is no still path to copy. */
     private void recordCurrentVideo(String url) {
         currentVideoUrl = url == null ? "" : url;
         preferences.edit().putString(WallpaperFavorites.VIDEO_CURRENT_KEY, currentVideoUrl)
-                .putString("path", "").apply();
+                .putString("path", "")
+                .putLong("changed", System.currentTimeMillis()).apply();
     }
 
     /** Puts a picture on screen and releases the previous one after a frame has drawn the new one. */
     private void show(Bitmap bitmap, float luminance) {
+        show(bitmap, luminance, false);
+    }
+
+    private void show(Bitmap bitmap, float luminance, boolean fade) {
         Bitmap old = current;
         current = bitmap;
         // The wallpaper covers the whole root; avoid drawing the fallback colour under it.
         root.setBackground(null);
+        image.animate().cancel();
         image.setImageBitmap(bitmap);
+        if (fade && old != null) {
+            // 柔和过渡：从半透明淡入，不露出纯色空窗，也不叠加第二张位图占显存。
+            image.setAlpha(0.42f);
+            image.animate().alpha(1f).setDuration(420)
+                    .setInterpolator(new DecelerateInterpolator(1.4f)).start();
+        } else {
+            image.setAlpha(1f);
+        }
         tone = luminance;
         Log.i("TvHome.Tone", "luminance=" + tone + " dim=" + dimColor);
         if (toneListener != null) toneListener.onTone(tone);
-        if (old != null && old != bitmap) image.postDelayed(old::recycle, 500);
+        if (old != null && old != bitmap) image.postDelayed(old::recycle, 800);
     }
 
     /** 壁纸明暗回调：0（全黑）到 1（全白），首页据此决定文字用深色还是浅色。 */

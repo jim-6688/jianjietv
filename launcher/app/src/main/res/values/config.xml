@@ -359,7 +359,7 @@
          of white for both. Can also be set with "wifi_status_warnings": true in a theme's config.json. -->
     <bool name="wifi_status_warnings">false</bool>
     <!-- The app library as a round button in the top bar, beside Settings (app_library must be on too).
-         Off: 横向菜单「当前桌面」按「下」已直接打开应用库，顶栏不再放应用图标按钮。 -->
+         Off: 横向菜单「桌面」按「下」已直接打开应用库，顶栏不再放应用图标按钮。 -->
     <bool name="library_button">false</bool>
     <!-- The App library pill after the last Home row. false hides it while library_button is on, so the top-bar
          button stays the way in, and Down from the last row goes straight to 影视 as it does below. Can also be set

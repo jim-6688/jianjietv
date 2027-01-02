@@ -39,7 +39,7 @@ final class FilmFilterData {
 
     /** 与 HomeTabs.LABELS 对齐；每个分类的候选合集池。 */
     static final String[][] POOLS = {
-            {},                                                                       // 当前桌面
+            {},                                                                       // 桌面
             {},                                                                       // 直播（频道来自领先影视直播源）
             {"movie_showing", "movie_hot", "movie_top250"},                           // 影视
             {"tv_hot", "tv_american", "tv_korean", "tv_japanese"},                    // 剧集

@@ -79,15 +79,36 @@ final class WallpaperRotation {
 
     /** Picks the next picture for {@code order}; an unknown order keeps the historical shuffle. */
     static File pick(List<File> images, String previous, String order, Random random) {
-        return ORDER_SEQUENTIAL.equals(order) ? next(images, previous) : pick(images, previous, random);
+        return ORDER_SEQUENTIAL.equals(order)
+                ? next(images, previous) : pick(images, previous, random);
+    }
+
+    /** Shuffle that avoids recently shown pictures, so a short collection does not repeat back-to-back. */
+    static File pick(List<File> images, String previous, List<String> recent, String order, Random random) {
+        if (ORDER_SEQUENTIAL.equals(order)) return next(images, previous);
+        List<File> candidates = new ArrayList<>(images);
+        if (candidates.size() > 1 && recent != null && !recent.isEmpty()) {
+            List<File> fresh = new ArrayList<>();
+            for (File f : candidates) if (!recent.contains(f.getName())) fresh.add(f);
+            if (!fresh.isEmpty()) candidates = fresh;
+        }
+        return pick(candidates, previous, random);
+    }
+
+    /**
+     * Absolute wall-clock deadline of the picture/clip shown at {@code changed}.
+     * Scheduling against this instant (instead of counting Handler ticks) keeps the rotation accurate
+     * even when a tick is delayed, the TV sleeps, or Home is covered by another app.
+     */
+    static long nextDue(long changed, long interval) {
+        if (interval <= 0) return 0L;
+        long base = changed > 0 ? changed : System.currentTimeMillis();
+        return base + interval;
     }
 
     static boolean due(long previous, long now, long interval) {
-        // The minute tick is a Handler postDelayed, so it drifts by tens of milliseconds and often lands a few
-        // hundred short of the interval. Compared exactly, that pass is skipped and the picture waits a whole
-        // extra interval - a one-minute collection then changes every two. Two seconds of slack absorbs the
-        // drift without letting a genuinely early call advance the picture.
-        long slack = Math.min(2_000L, interval / 10);
-        return interval > 0 && (previous == 0 || now < previous || now - previous >= interval - slack);
+        // Only tolerate Handler dispatch jitter (up to 1 s), never a whole minute of drift.
+        long slack = Math.min(1_000L, interval / 20);
+        return interval > 0 && (previous <= 0 || now < previous || now - previous >= interval - slack);
     }
 }

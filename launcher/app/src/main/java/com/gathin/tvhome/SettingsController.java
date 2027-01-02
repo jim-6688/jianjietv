@@ -406,7 +406,7 @@ final class SettingsController {
 
     /**
      * 壁纸设置直接铺在面板里（不再弹二级页面）：顶部「静态壁纸 / 动态壁纸」两张大卡片左右二选一
-     * （选中态金色描边），下方只展开当前类型的内容，再下面两档「立即生效 / 24 小时轮换」控制轮播。
+     * （选中态金色描边），下方只展开当前类型的内容，再下面三档「立即生效 / 1 小时 / 24 小时」控制轮播。
      * 每次调用都整块重建；重建前后按文字保留焦点，避免遥控器焦点丢失。
      */
     private void renderWallpaperInline() {
@@ -455,7 +455,7 @@ final class SettingsController {
         // 子内容：只展示当前选中的类型（动态没有可选项，顶部的选中态已经说明一切，不再加说明文字）
         if (!videoOn) addStaticItems(c, wallpaperInline);
 
-        // 两档：立即生效 / 24 小时轮换
+        // 三档：立即生效 / 1 小时轮换 / 24 小时轮换，按墙上时钟的到期时刻精确换图
         LinearLayout modes = new LinearLayout(c);
         modes.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams modesLp = new LinearLayout.LayoutParams(
@@ -463,6 +463,7 @@ final class SettingsController {
         modesLp.topMargin = dp(8);
         modes.setLayoutParams(modesLp);
         modes.addView(modeItem(c, R.string.wallpaper_immediate, 0));
+        modes.addView(modeItem(c, R.string.wallpaper_interval_1h, 60));
         modes.addView(modeItem(c, R.string.wallpaper_24h, 1440));
         wallpaperInline.addView(modes);
 
@@ -549,7 +550,7 @@ final class SettingsController {
 
     private TextView modeItem(Context c, int labelRes, int minutes) {
         TextView t = pickerItem(c, a.getString(labelRes));
-        // 两档平分一行宽度（pickerItem 默认是 MATCH_PARENT，横排里会把第二档挤出屏幕）。
+        // 三档平分一行宽度（pickerItem 默认是 MATCH_PARENT，横排里会把后面的档位挤出屏幕）。
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,
                 ViewGroup.LayoutParams.WRAP_CONTENT, 1);
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));

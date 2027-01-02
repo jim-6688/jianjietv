@@ -32,7 +32,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 首页常驻横向菜单：当前桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 播放历史 | 综合搜索。
+ * 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 播放历史 | 综合搜索。
  *
  * <p>进入影视等分类 Tab 时隐藏整个顶栏、全屏显示，菜单黑底撑满全宽、清晰大字体（目标 28px，
  * 超出格宽自动降字号）；分类内容区顶部自带一行筛选条（维度与候选项均由该分类真实数据生成，
@@ -43,7 +43,7 @@ import org.json.JSONObject;
 final class HomeTabs {
 
     interface Host {
-        /** 从菜单条按「下」进入当前桌面时，把焦点交给应用网格。 */
+        /** 从菜单条按「下」进入桌面时，把焦点交给应用网格。 */
         void enterDesktop();
 
         /** 切到影视 Tab 时收起桌面应用卡片的悬浮高亮。 */
@@ -53,7 +53,7 @@ final class HomeTabs {
         void setWallpaperActive(boolean active);
     }
 
-    private static final String[] LABELS = {"当前桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "综合搜索"};
+    private static final String[] LABELS = {"桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "综合搜索"};
     private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🔍"};
     private static final int LIVE_TAB = 1;
     /** 播放历史不在横向菜单里，由顶栏「播放历史」按钮进入；编号排在菜单之后，与筛选数组的 9 项对齐。 */
@@ -597,7 +597,7 @@ final class HomeTabs {
         searchInput.requestFocus();
     }
 
-    /** 影视等分类 Tab 隐藏顶栏全屏显示；回到「当前桌面」恢复原顶栏与壁纸留白。 */
+    /** 影视等分类 Tab 隐藏顶栏全屏显示；回到「桌面」恢复原顶栏与壁纸留白。 */
     private void applyFullscreen(boolean full) {
         if (topBar != null) topBar.setVisibility(full ? View.GONE : View.VISIBLE);
         if (headerRow != null) headerRow.setVisibility(full ? View.GONE : View.VISIBLE);
@@ -956,7 +956,7 @@ final class HomeTabs {
                 return true;
             }
             if (inMenu) return false;
-            // 历史视图没有对应菜单项，向上先回到菜单首项；按返回键才退出到当前桌面。
+            // 历史视图没有对应菜单项，向上先回到菜单首项；按返回键才退出到桌面。
             if (selected == HISTORY_VIEW) {
                 tabs[0].requestFocus();
                 return true;

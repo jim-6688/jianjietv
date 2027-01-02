@@ -130,7 +130,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private HomeDrawer homeDrawer;
     /** 顶栏「影视」按钮打开的内容页：豆瓣海报墙整屏叠加层（不新开窗口）。 */
     private FilmHub filmHub;
-    /** 首页常驻横向菜单：当前桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 综合搜索。 */
+    /** 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 综合搜索。 */
     private HomeTabs homeTabs;
     private boolean initialMenuFocusDone;
     /** 记住直播源，回桌面时若变了就刷新「直播」Tab 的频道列表。 */
@@ -185,7 +185,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (grid != null) grid.invalidate();   // dock 色带由 decoration 画，重画才看得到新透明度
         }
         // 壁纸要能实时切换静态/动态；update() 只刷静态图，reconfigure 才处理视频层。
-        if (wallpaperPlayer != null) wallpaperPlayer.reconfigure(this, cfg);
+        if (wallpaperPlayer != null) {
+            wallpaperPlayer.reconfigure(this, cfg);
+            scheduleWallpaperTick();
+        }
         // 分类设置里切换天气配色 / 粒子效果 / 天气壁纸联动时立即生效，不必等半小时刷新。
         if (previous == null || previous.weatherThemeLink != cfg.weatherThemeLink
                 || previous.weatherEffects != cfg.weatherEffects
@@ -581,9 +584,37 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (weatherFetchedMinute < 0 || (nowMinute - weatherFetchedMinute + 1440) % 1440 >= 30) {
                 loadHomeWeather();
             }
-            handler.postDelayed(this, MINUTE_MS);
+            // 分钟级任务对齐到整分钟边界，不再从 onResume 起每 60 秒漂移一次。
+            handler.postDelayed(this, msToNextMinute());
         }
     };
+    /** 壁纸轮换按绝对到期时刻调度；分钟 tick 只做兜底检查。 */
+    private final Runnable wallpaperTick = new Runnable() {
+        @Override
+        public void run() {
+            if (wallpaperPlayer != null) wallpaperPlayer.update();
+            // 壁纸获取跟着轮换节奏走（内部有节流），即使长时间停在桌面也能按周期补新图。
+            if (cfg != null && cfg.wallpaperStillsEnabled && !cfg.wallpaperVideoEnabled) {
+                WallpaperStills.fetchIfNeeded(MainActivity.this, cfg.wallpaperStillsManifest,
+                        MainActivity.this::refreshStills);
+            }
+            if (Wallpaper360.enabled(MainActivity.this)) Wallpaper360.fetchIfNeeded(MainActivity.this);
+            scheduleWallpaperTick();
+        }
+    };
+
+    private static long msToNextMinute() {
+        return Math.max(1_000L, MINUTE_MS - System.currentTimeMillis() % MINUTE_MS);
+    }
+
+    private void scheduleWallpaperTick() {
+        handler.removeCallbacks(wallpaperTick);
+        if (wallpaperPlayer == null || !resumed) return;
+        long delay = wallpaperPlayer.nextRotationDelay();
+        if (delay == Long.MAX_VALUE) return;
+        // 分段最长 30 分钟：系统休眠后唤醒或时钟被调整时仍能及时纠正，又不至于高频唤醒。
+        handler.postDelayed(wallpaperTick, Math.min(delay, 30 * MINUTE_MS));
+    }
 
     private java.util.Map<Integer, String> homeAppKeys = java.util.Collections.emptyMap();
     /** clock_format, for the race panel's session times (the TextClocks take it in onCreate). */
@@ -1060,7 +1091,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return true;
             if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
-                // 回到首页横向菜单（在「当前桌面」Tab 再按下进应用列表：dock_only 开应用库，普通网格聚焦应用卡）。
+                // 回到首页横向菜单（在「桌面」Tab 再按下进应用列表：dock_only 开应用库，普通网格聚焦应用卡）。
                 if (homeTabs != null) homeTabs.focusMenu();
                 else focusTile(cfg.dockOnly || singleRow ? lastFocused : lastFocused % COLUMNS);
                 return true;
@@ -1319,7 +1350,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         // 360 wallpapers: top up / refresh the local collection when Home comes back into view.
         if (Wallpaper360.enabled(this)) Wallpaper360.fetchIfNeeded(this);
-        handler.postDelayed(minuteTick, MINUTE_MS);
+        handler.postDelayed(minuteTick, msToNextMinute());
+        scheduleWallpaperTick();
         if (festive && lamp != null) {
             lamp.start();
             LocalDate today = LocalDate.now();
@@ -1328,7 +1360,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 handler.postDelayed(this::playPetalShower, 450);
             }
         }
-        // 冷启动等应用网格刷新完成后把焦点交给横向菜单「当前桌面」，左右键即可直接切 Tab。
+        // 冷启动等应用网格刷新完成后把焦点交给横向菜单「桌面」，左右键即可直接切 Tab。
         if (!initialMenuFocusDone) {
             initialMenuFocusDone = true;
             root.postDelayed(() -> {
@@ -1749,6 +1781,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         ambient.animate().cancel();
         heroArt.animate().cancel();
         handler.removeCallbacks(minuteTick);
+        handler.removeCallbacks(wallpaperTick);
         handler.removeCallbacks(openWhenOnline);
         startPending = null;   // leaving Home before the network came back: the boot's app stays closed
         stopStats();
@@ -2196,7 +2229,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
         if (holdOk(event)) return true;
-        // 菜单键：影视等内容 Tab 打开「影视操作页」；当前桌面上应用卡仍是该卡菜单，
+        // 菜单键：影视等内容 Tab 打开「影视操作页」；桌面上应用卡仍是该卡菜单，
         // 其余位置打开桌面菜单（网络/排序/设置）。
         if (!reordering && openPopup == null && cardPrompt == null
                 && event.getKeyCode() == KeyEvent.KEYCODE_MENU) {

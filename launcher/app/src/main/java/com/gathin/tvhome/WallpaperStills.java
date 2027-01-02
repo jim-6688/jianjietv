@@ -94,42 +94,65 @@ final class WallpaperStills {
         });
     }
 
+    /** 本地已有足够图片且未到获取周期时不重复联网；获取节奏跟随轮换间隔。 */
+    private static long staleAfter(Context ctx) {
+        int minutes;
+        try {
+            minutes = Config.load(ctx).wallpaperRotationMinutes;
+        } catch (RuntimeException e) {
+            minutes = 0;
+        }
+        if (minutes < 60) return 6L * 60 * 60 * 1000;
+        return Math.min(minutes * 60_000L, 24L * 60 * 60 * 1000);
+    }
+
     private static void fetchSync(Context ctx, String manifest) {
         File d = dir(ctx);
         if (d == null) return;
+        List<File> have = WallpaperRotation.images(d);
+        String stampKey = "stills_fetch_" + WallpaperFilter.key(manifest == null ? MANIFEST_APPLE : manifest);
+        android.content.SharedPreferences prefs =
+                ctx.getSharedPreferences("wallpaper_acquire", Context.MODE_PRIVATE);
+        long last = prefs.getLong(stampKey, 0);
+        // 少于 6 张（首次或空缓存）立即补；否则按轮换节奏获取，不因每次回到桌面就狂抓。
+        if (have.size() >= 6 && last > 0 && System.currentTimeMillis() - last < staleAfter(ctx)) return;
         List<WallpaperFilter.Entry> entries = isRemote(manifest) ? fromUrl(manifest) : entries(ctx, manifest);
         if (entries.isEmpty()) return;
         WallpaperFilter.Rules rules = rules(ctx);
+        List<WallpaperFilter.Entry> allowed = WallpaperFilter.candidatesWithWeatherFallback(entries, rules, true);
         d.mkdirs();
         java.util.Set<String> known = WallpaperFilter.seen(d);
         // Upgrade from caches created before acquisition filtering: seed the URL ledger from the
         // pictures already on disk rather than downloading a second copy of the same manifest.
-        if (!new File(d, "fetched_urls.txt").exists()
-                && WallpaperRotation.images(d).size() >= rules.limit) {
-            int have = WallpaperRotation.images(d).size();
-            for (WallpaperFilter.Entry e : entries) {
+        if (!new File(d, "fetched_urls.txt").exists() && have.size() >= rules.limit) {
+            for (WallpaperFilter.Entry e : allowed) {
                 known.add(WallpaperFilter.key(e.url));
-                if (known.size() >= have) break;
+                if (known.size() >= have.size()) break;
             }
             WallpaperFilter.persist(d, known);
         }
         int added = 0;
         int index = 0;
-        for (WallpaperFilter.Entry e : entries) {
+        for (WallpaperFilter.Entry e : allowed) {
             if (added >= rules.limit) break;
             String url = e.url;
             String key = WallpaperFilter.key(url);
-            if (!known.add(key)) continue;
-            File dest = new File(d, String.format("apple_%02d.jpg", index++));
+            if (known.contains(key)) continue;
+            File dest = new File(d, String.format("apple_%05d.jpg", index++));
             while (dest.exists() && dest.length() > 0) {
-                // An existing file from an earlier format of this cache still counts as fetched.
-                dest = new File(d, String.format("apple_%02d.jpg", index++));
+                dest = new File(d, String.format("apple_%05d.jpg", index++));
             }
-            if (download(url, dest, rules)) added++;
+            if (!download(url, dest, rules)) continue;
+            // 成功了才记入账本：临时断网时下一轮还能重试同一条。
+            WallpaperFilter.remember(d, url);
+            known.add(key);
+            added++;
         }
+        prefs.edit().putLong(stampKey, System.currentTimeMillis()).apply();
         trim(d);
-        Log.i(TAG, "stills filter: " + added + " new / " + entries.size() + " candidates, limit "
-                + rules.limit + ", on disk " + WallpaperRotation.images(d).size());
+        Log.i(TAG, "stills filter: " + added + " new / " + allowed.size() + " allowed / "
+                + entries.size() + " candidates, limit " + rules.limit + ", on disk "
+                + WallpaperRotation.images(d).size());
     }
 
     /** Drop the oldest beyond {@link #MAX_KEEP} so repeated refreshes never fill storage. */
@@ -223,8 +246,14 @@ final class WallpaperStills {
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(bytes);
             }
-            return tmp.renameTo(dest);
+            if (!tmp.renameTo(dest)) {
+                tmp.delete();
+                return false;
+            }
+            return true;
         } catch (Exception e) {
+            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
+            tmp.delete();
             Log.w(TAG, "Apple still download failed " + url + ": " + e.getMessage());
             return false;
         } finally {

@@ -95,22 +95,29 @@ final class Wallpaper360 {
                 Log.w(TAG, "360 manual refresh: category " + cid + " returned no pictures");
                 return;
             }
-            int count = Math.min(40, Math.max(MIN, total));
+            int count = Math.min(50, Math.max(MIN, total));
             int start = total > count ? random.nextInt(total - count + 1) : 0;
-            List<String> urls = pageUrls(cid, start, count);
-            if (urls.isEmpty()) return;
+            List<WallpaperFilter.Entry> raw = pageEntries(cid, start, count);
+            if (raw.isEmpty()) return;
             d.mkdirs();
             WallpaperFilter.Rules rules = Config.load(ctx).wallpaperFilter;
+            List<WallpaperFilter.Entry> allowed = WallpaperFilter.candidatesWithWeatherFallback(raw, rules, true);
+            java.util.Set<String> known = WallpaperFilter.seen(d);
             long stamp = System.currentTimeMillis();
             int added = 0;
-            for (String url : urls) {
-                if (added >= Math.min(12, rules.limit)) break;
+            for (WallpaperFilter.Entry e : allowed) {
+                if (added >= rules.limit) break;
+                String key = WallpaperFilter.key(e.url);
+                if (known.contains(key)) continue;
                 // 文件名带时间戳，和已有图不重名，保证这一批真的是新的。
                 File dest = new File(d, String.format("360_%d_%d_%d.jpg", start, stamp % 100000, added));
-                if (download(url, dest, rules)) added++;
+                if (!download(e.url, dest, rules)) continue;
+                WallpaperFilter.remember(d, e.url);
+                known.add(key);
+                added++;
             }
             trim(d);
-            Log.i(TAG, "360 manual refresh added " + added + ", on disk "
+            Log.i(TAG, "360 manual refresh added " + added + " / " + allowed.size() + " allowed, on disk "
                     + WallpaperRotation.images(d).size());
         } catch (Exception e) {
             Log.w(TAG, "360 manual refresh failed: " + e.getMessage());
@@ -157,19 +164,27 @@ final class Wallpaper360 {
             }
             int count = Math.min(50, Math.max(MIN, total));
             int start = total > count ? random.nextInt(total - count + 1) : 0;
-            List<String> urls = pageUrls(cid, start, count);
-            if (urls.isEmpty()) return;
+            List<WallpaperFilter.Entry> raw = pageEntries(cid, start, count);
+            if (raw.isEmpty()) return;
             d.mkdirs();
             WallpaperFilter.Rules rules = Config.load(ctx).wallpaperFilter;
-            int cap = Math.min(MIN + 10, have.size() + rules.limit);
-            int kept = have.size();
-            for (String url : urls) {
-                if (kept >= cap) break;   // never fetch more than the configured batch of new pictures
-                File dest = new File(d, String.format("360_%d_%d.jpg", start, kept));
-                if (dest.exists() && dest.length() > 0) { kept++; continue; }
-                if (download(url, dest, rules)) kept++;
+            List<WallpaperFilter.Entry> allowed = WallpaperFilter.candidatesWithWeatherFallback(raw, rules, true);
+            java.util.Set<String> known = WallpaperFilter.seen(d);
+            long stamp = System.currentTimeMillis();
+            int added = 0;
+            for (WallpaperFilter.Entry e : allowed) {
+                if (added >= rules.limit) break;  // 每次新增不超过设置的条数上限
+                String key = WallpaperFilter.key(e.url);
+                if (known.contains(key)) continue;
+                File dest = new File(d, String.format("360_%d_%d_%d.jpg", start, stamp % 100000, added));
+                if (!download(e.url, dest, rules)) continue;
+                WallpaperFilter.remember(d, e.url);
+                known.add(key);
+                added++;
             }
-            Log.i(TAG, "360 wallpapers on disk: " + WallpaperRotation.images(d).size());
+            trim(d);
+            Log.i(TAG, "360 wallpapers added " + added + " / " + allowed.size()
+                    + " allowed, on disk " + WallpaperRotation.images(d).size());
         } catch (Exception e) {
             Log.w(TAG, "360 wallpaper fetch failed: " + e.getMessage());
         }
@@ -222,13 +237,13 @@ final class Wallpaper360 {
         }
     }
 
-    private static List<String> pageUrls(int cid, int start, int count) {
-        List<String> urls = new ArrayList<>();
+    private static List<WallpaperFilter.Entry> pageEntries(int cid, int start, int count) {
+        List<WallpaperFilter.Entry> entries = new ArrayList<>();
         try {
             JSONObject root = getJson(API + "?c=WallPaper&a=getAppsByCategory&cid=" + cid
                     + "&start=" + start + "&count=" + count);
             JSONArray data = root == null ? null : root.optJSONArray("data");
-            if (data == null) return urls;
+            if (data == null) return entries;
             for (int i = 0; i < data.length(); i++) {
                 JSONObject item = data.optJSONObject(i);
                 if (item == null) continue;
@@ -236,12 +251,19 @@ final class Wallpaper360 {
                 String url = item.optString("url_mid", "");
                 if (url.isEmpty()) url = item.optString("url", "");
                 if (url.isEmpty()) url = item.optString("url_thumb", "");
-                if (!url.isEmpty()) urls.add(url.trim());
+                if (url.isEmpty()) continue;
+                StringBuilder meta = new StringBuilder();
+                String[] keys = {"name", "title", "desc", "tags", "category", "keyword"};
+                for (String k : keys) {
+                    Object v = item.opt(k);
+                    if (v != null) meta.append(' ').append(v);
+                }
+                entries.add(new WallpaperFilter.Entry(url.trim(), meta.toString()));
             }
         } catch (Exception ignored) {
             // return whatever we gathered
         }
-        return urls;
+        return entries;
     }
 
     private static JSONObject getJson(String urlString) {
@@ -284,8 +306,14 @@ final class Wallpaper360 {
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(bytes);
             }
-            return tmp.renameTo(dest);
+            if (!tmp.renameTo(dest)) {
+                tmp.delete();
+                return false;
+            }
+            return true;
         } catch (Exception e) {
+            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
+            tmp.delete();
             Log.w(TAG, "360 download failed " + url + ": " + e.getMessage());
             return false;
         } finally {

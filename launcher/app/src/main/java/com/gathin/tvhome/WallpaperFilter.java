@@ -123,44 +123,22 @@ final class WallpaperFilter {
         return out;
     }
 
-    /** Filters still-image manifest entries down to at most {@code rules.limit} direct TV-suitable URLs. */
-    static List<String> stills(List<Entry> raw, Rules rules) {
-        List<Entry> filtered = apply(raw, rules, true);
-        // Weather category is a preference, never a hard requirement: fall back to the general filter
-        // if a manifest carries no weather-tagged entries, so wallpapers keep working.
-        if (filtered.isEmpty() && rules.weatherKeyword != null) {
-            filtered = apply(raw, rules.withWeatherKeyword(null), true);
-        }
-        List<String> urls = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (Entry e : filtered) {
-            String key = key(e.url);
-            if (seen.add(key)) urls.add(e.url);
-        }
-        return urls;
-    }
+    /** Upper bound on URL candidates per acquisition pass; {@link Rules#limit} caps downloads, not candidates. */
+    private static final int MAX_CANDIDATES = 200;
 
-    /** Filters video manifest entries (direct media files only, no web pages or playlists of playlists). */
-    static List<String> videos(List<String> raw, Rules rules) {
-        List<Entry> entries = new ArrayList<>();
-        for (String url : raw) entries.add(new Entry(url, ""));
-        List<Entry> filtered = apply(entries, rules, false);
-        List<String> urls = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        for (Entry e : filtered) {
-            String key = key(e.url);
-            if (seen.add(key)) urls.add(e.url);
-        }
-        return urls;
-    }
-
-    private static List<Entry> apply(List<Entry> raw, Rules rules, boolean still) {
+    /**
+     * URL-level screening shared by manifest display and background downloads, so a download
+     * can no longer bypass host / extension / keyword / weather rules and only pass the byte check.
+     */
+    static List<Entry> candidates(List<Entry> raw, Rules rules, boolean still) {
         List<Entry> out = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
         for (Entry e : raw) {
-            if (out.size() >= rules.limit) break;
+            if (out.size() >= MAX_CANDIDATES) break;
             if (e == null || e.url == null) continue;
             String url = e.url.trim();
             if (!url.startsWith("http://") && !url.startsWith("https://")) continue;
+            if (!seen.add(key(url))) continue;
             String host, path;
             try {
                 URI u = URI.create(url);
@@ -171,7 +149,7 @@ final class WallpaperFilter {
             }
             if (host == null || host.isEmpty()) continue;
             if (!rules.enabled) {
-                // 用户关闭筛选时只保留 http(s) 直链与条数上限，不再做域名/扩展名/关键词限制。
+                // 用户关闭筛选时只保留 http(s) 直链，不再做域名/扩展名/关键词限制。
                 out.add(new Entry(url, e.meta));
                 continue;
             }
@@ -192,6 +170,35 @@ final class WallpaperFilter {
             out.add(new Entry(url, e.meta));
         }
         return out;
+    }
+
+    /** With weather category as a preference: fall back to the general filter when nothing is tagged. */
+    static List<Entry> candidatesWithWeatherFallback(List<Entry> raw, Rules rules, boolean still) {
+        List<Entry> filtered = candidates(raw, rules, still);
+        if (filtered.isEmpty() && rules.weatherKeyword != null)
+            filtered = candidates(raw, rules.withWeatherKeyword(null), still);
+        return filtered;
+    }
+
+    /** Filters still-image manifest entries down to at most {@code rules.limit} direct TV-suitable URLs. */
+    static List<String> stills(List<Entry> raw, Rules rules) {
+        return urlsCapped(candidatesWithWeatherFallback(raw, rules, true), rules.limit);
+    }
+
+    /** Filters video manifest entries (direct media files only, no web pages or playlists of playlists). */
+    static List<String> videos(List<String> raw, Rules rules) {
+        List<Entry> entries = new ArrayList<>();
+        for (String url : raw) entries.add(new Entry(url, ""));
+        return urlsCapped(candidates(entries, rules, false), rules.limit);
+    }
+
+    private static List<String> urlsCapped(List<Entry> entries, int limit) {
+        List<String> urls = new ArrayList<>();
+        for (Entry e : entries) {
+            if (urls.size() >= limit) break;
+            urls.add(e.url);
+        }
+        return urls;
     }
 
     private static boolean containsAny(String text, String[] parts) {
