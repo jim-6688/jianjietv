@@ -73,7 +73,7 @@ before touching anything you might use.
 |---|---|
 | **A computer** | Use the prompt with a coding assistant: the three steps below. |
 | **A computer, no coding assistant** | Run the three steps yourself: the commands are in [Doing it by hand](#doing-it-by-hand). |
-| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-3.6-release.apk`](releases/tvhome-3.6-release.apk), `adb install releases/tvhome-3.6-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
+| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-3.7-release.apk`](releases/tvhome-3.7-release.apk), `adb install releases/tvhome-3.7-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
 | **Only an Android phone** | Use the community-built [Clean Your TV app](https://cleanyour.tv/app) by [@udhaykumarbala](https://github.com/udhaykumarbala): connect, analyse, clean, in about five minutes. No laptop, no coding agent. |
 
 The three steps below are written for a coding assistant: the computer needs to be on the same Wi-Fi as

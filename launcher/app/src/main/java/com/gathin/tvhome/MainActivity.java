@@ -2882,7 +2882,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     /** One dot per dock app, the focused one drawn long and white. Hebrew docks start on the right, so do the dots. */
     private void updateHeroDots(int position) {
         if (!heroDotsShown) return;
-        int count = Math.min(adapter.dockFilled(), COLUMNS);
+        int count = Math.min(adapter.dockFilled(), cfg.dockOnly ? dockSpan : COLUMNS);
         heroDots.setVisibility(count > 1 ? View.VISIBLE : View.INVISIBLE);
         if (heroDots.getChildCount() != count) {
             heroDots.removeAllViews();
@@ -3262,6 +3262,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (forward && position == adapter.focusablePosition(count - 1) && adapter.isLibraryAt(count)) {
                 focusLibrary();
                 return true;
+            }
+            if (cfg.dockOnly) {
+                // dock_only 是 dockSpan 列的一整行，而 COLUMNS 是普通网格的自动列数，两者常常不同
+                // （本机 COLUMNS=4、dockSpan=6）。按 COLUMNS 求模会把第 4 张卡误判成行尾吞掉右键、
+                // 把第 5 张误判成行首吞掉左键，遥控器就跨不过去。单行只需要认最左和最右两张。
+                int last = adapter.focusablePosition(count - 1);
+                return forward ? position >= last : position <= 0;
             }
             // In the dock, the last app is the row's end: the empty slots after it take no focus.
             int rowCount = position < COLUMNS ? Math.min(count, adapter.dockFilled()) : count;
