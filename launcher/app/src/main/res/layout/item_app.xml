@@ -5,7 +5,7 @@
      icon centred on a tinted card. 名字统一常驻卡内底部（L2 粗体白字）：banner 卡压一层底部渐变
      遮罩（banner_scrim）保证可读，不再是「聚焦才在卡下见名」。uniform 纯净模式仍全部隐藏，
      卡下 name 行只服务 uniform 与 dock_show_names 配置。 -->
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.gathin.tvhome.CardShadowLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingTop="4dp"
@@ -88,4 +88,4 @@
         android:textSize="15sp"
         android:fontFamily="@string/font_medium"
         android:letterSpacing="0.02" />
-</FrameLayout>
+</com.gathin.tvhome.CardShadowLayout>

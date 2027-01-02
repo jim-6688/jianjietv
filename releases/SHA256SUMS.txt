@@ -16,3 +16,4 @@ ffbd660ba229936639a4d72d7ea9c643981c4ed43706ccb656d12efed2a750f3 *releases/tvhom
 c65548ea40a4c6f345f526299782d622e33747dedc31b06009e4850bc7764263 *releases/tvhome-4.6.1-release.apk
 6231eaca9bd4f8c07d2c3ac0a16ee8cbd7240c09751af8dc8a24f89b2a367dfc *releases/tvhome-4.7-release.apk
 cf49203213ce4bf007afe36f97fd5713a90b006647c48d3ca448f81256b8bca9 *releases/tvhome-4.8-release.apk
+58b8744d8749787c46e0dc373916cd304aedb824c7d58088334ad257da305f16 *releases/tvhome-4.8.1-release.apk

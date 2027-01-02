@@ -1,7 +1,7 @@
 {
-  "version_name": "4.8",
-  "version_code": 29,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8-release.apk",
-  "sha256": "cf49203213ce4bf007afe36f97fd5713a90b006647c48d3ca448f81256b8bca9",
-  "notes": "壁纸获取策略：优先 4K/2K/HEVC 高品质动态与高清静态源，构图评分避开应用卡片区域并加底部柔和遮罩"
+  "version_name": "4.8.1",
+  "version_code": 30,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8.1-release.apk",
+  "sha256": "58b8744d8749787c46e0dc373916cd304aedb824c7d58088334ad257da305f16",
+  "notes": "应用卡片增加柔和多层落影，随聚焦放大抬起同步扩散加深，体现立体感"
 }
