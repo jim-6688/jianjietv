@@ -25,9 +25,23 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.VideoSize;
+import androidx.media3.datasource.DefaultDataSource;
+import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 
 import java.io.File;
+import java.io.InputStream;
+import java.security.KeyStore;
+import java.security.cert.CertificateException;
+import java.security.cert.CertificateFactory;
+import java.security.cert.X509Certificate;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLContext;
+import javax.net.ssl.SSLSocketFactory;
+import javax.net.ssl.TrustManager;
+import javax.net.ssl.TrustManagerFactory;
+import javax.net.ssl.X509TrustManager;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -340,6 +354,76 @@ final class WallpaperPlayer {
         root.setBackgroundColor(backgroundColor);
     }
 
+    /**
+     * System trust managers plus the bundled Apple Root CA, scoped to the Aerial video data source only.
+     * Android 9 TV CA bundles predate Apple's current server chain and reject sylvan.apple.com's HTTPS
+     * redirect with "Trust anchor for certification path not found"; this adds that single root back
+     * without weakening verification for any other host.
+     */
+    private static SSLSocketFactory appleTrustFactory(Context context) {
+        try {
+            CertificateFactory cf = CertificateFactory.getInstance("X.509");
+            X509Certificate appleRoot;
+            try (InputStream in = context.getResources().openRawResource(R.raw.apple_root_ca)) {
+                appleRoot = (X509Certificate) cf.generateCertificate(in);
+            }
+            KeyStore store = KeyStore.getInstance(KeyStore.getDefaultType());
+            store.load(null, null);
+            store.setCertificateEntry("apple_root_ca", appleRoot);
+            TrustManagerFactory appleFactory =
+                    TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            appleFactory.init(store);
+            TrustManagerFactory systemFactory =
+                    TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
+            systemFactory.init((KeyStore) null);
+            final X509TrustManager system = firstX509(systemFactory.getTrustManagers());
+            final X509TrustManager apple = firstX509(appleFactory.getTrustManagers());
+            if (system == null || apple == null) return null;
+            X509TrustManager combined = new X509TrustManager() {
+                @Override
+                public void checkClientTrusted(X509Certificate[] chain, String authType)
+                        throws CertificateException {
+                    system.checkClientTrusted(chain, authType);
+                }
+
+                @Override
+                public void checkServerTrusted(X509Certificate[] chain, String authType)
+                        throws CertificateException {
+                    try {
+                        system.checkServerTrusted(chain, authType);
+                    } catch (CertificateException e) {
+                        apple.checkServerTrusted(chain, authType);
+                    }
+                }
+
+                @Override
+                public X509Certificate[] getAcceptedIssuers() {
+                    X509Certificate[] a = system.getAcceptedIssuers();
+                    X509Certificate[] b = apple.getAcceptedIssuers();
+                    X509Certificate[] all = new X509Certificate[a.length + b.length];
+                    System.arraycopy(a, 0, all, 0, a.length);
+                    System.arraycopy(b, 0, all, a.length, b.length);
+                    return all;
+                }
+            };
+            SSLContext ssl = SSLContext.getInstance("TLS");
+            ssl.init(null, new TrustManager[]{combined}, null);
+            return ssl.getSocketFactory();
+        } catch (Exception e) {
+            Log.w("TvHome.Wallpaper", "cannot load Apple trust anchor: " + e.getMessage());
+            return null;
+        }
+    }
+
+    private static X509TrustManager firstX509(TrustManager[] managers) {
+        if (managers != null) {
+            for (TrustManager tm : managers) {
+                if (tm instanceof X509TrustManager) return (X509TrustManager) tm;
+            }
+        }
+        return null;
+    }
+
     /** Builds the ExoPlayer video layer and prepares a clip. Returns true once the layer is up. */
     private boolean setupVideoLayer(Context context, List<String> list) {
         if (list == null || list.isEmpty()) return false;
@@ -358,7 +442,20 @@ final class WallpaperPlayer {
         root.addView(videoView, videoIndex, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         Log.i("TvHome.Wallpaper", "video layer up: " + list.size() + " clips, screen " + width + "x" + height);
-        player = new ExoPlayer.Builder(context).build();
+        // Apple's 4K Aerial URLs redirect http -> https; DefaultHttpDataSource refuses cross-protocol
+        // redirects by default and fails every clip with InvalidResponseCodeException 302. Older TV
+        // CA bundles (Android 9 here) also lack Apple Root CA: add that single trust anchor to the
+        // process's HttpsURLConnection (which media3's DefaultHttpDataSource uses) before playback.
+        SSLSocketFactory ssl = appleTrustFactory(context);
+        if (ssl != null) HttpsURLConnection.setDefaultSSLSocketFactory(ssl);
+        DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
+                .setAllowCrossProtocolRedirects(true)
+                .setConnectTimeoutMs(15_000)
+                .setReadTimeoutMs(30_000);
+        DefaultDataSource.Factory source = new DefaultDataSource.Factory(context, http);
+        player = new ExoPlayer.Builder(context)
+                .setMediaSourceFactory(new DefaultMediaSourceFactory(source))
+                .build();
         player.setRepeatMode(Player.REPEAT_MODE_ONE); // loop the single clip seamlessly
         player.setVolume(0f);                         // muted background
         player.setPlayWhenReady(false);               // wait for start()

@@ -1,7 +1,7 @@
 {
-  "version_name": "4.9",
-  "version_code": 32,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.9-release.apk",
-  "sha256": "4eeb1ecc066b7723dd11d664c13909000ba4d45c705db7c05513d64978608377",
-  "notes": "CI 体积门禁放宽至 32 MiB，功能不再受安装包大小束缚；内置完整思源黑体 Noto Sans SC 可变字重（31,036 字形），取消按界面用字裁剪"
+  "version_name": "4.9.2",
+  "version_code": 34,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.9.2-release.apk",
+  "sha256": "86f575b5d1ca73baca0d71c443120269604c5fe54c788c78050b3cc75f8c5d52",
+  "notes": "修复 Apple 4K Aerial 动态壁纸跨协议 302 跳转与旧电视 CA 缺少 Apple Root CA 导致的播放失败；含完整思源黑体与 32 MiB 宽松门禁"
 }
