@@ -201,7 +201,36 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                     ? lastWeatherCondition : WeatherPalette.savedCondition(this);
             applyWeatherTheme(condition);
         }
+        applyFamilyAlbum();
+        configureMagicWallpaper();
         updateFavoriteButton();
+    }
+
+    /** 家庭相册：收藏与手机上传的照片合入静态壁纸轮换；显式选过壁纸或动态模式时保持原选择。 */
+    private void applyFamilyAlbum() {
+        if (cfg == null || wallpaperPlayer == null || !cfg.familyAlbum || cfg.wallpaperVideoEnabled) return;
+        SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
+        if (choices.getString(Config.WALLPAPER_CHOICE_KEY, null) != null) return;
+        List<File> album = FamilyAlbum.files(this);
+        if (!album.isEmpty()) wallpaperPlayer.setFiles(album);
+    }
+
+    /** 神奇壁纸：允许开关 + 强度，低内存 / reduced_motion / 关闭动效时自动降级为隐藏。 */
+    private void configureMagicWallpaper() {
+        if (magicWallpaper == null || cfg == null) return;
+        boolean lowRam = false;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            lowRam = am != null && am.isLowRamDevice();
+        } catch (RuntimeException ignored) {
+            // keep magic wallpaper available if the service is unavailable
+        }
+        boolean on = cfg.magicWallpaper && cfg.animations && !cfg.reducedMotion && !lowRam;
+        magicWallpaper.configure(on, cfg.magicIntensity);
+        String condition = lastWeatherCondition != null
+                ? lastWeatherCondition : WeatherPalette.savedCondition(this);
+        magicWallpaper.setWeatherCondition(condition);
+        if (resumed) magicWallpaper.start(); else magicWallpaper.stop();
     }
 
     /** 设置抽屉「播放历史」入口：和顶栏时钟按钮走同一个历史页。 */
@@ -343,6 +372,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private SkyView sky;
     /** Restrained weather particle/veil layer (weather_effects), paused whenever Home leaves the foreground. */
     private WeatherEffectsView weatherEffects;
+    private MagicWallpaperView magicWallpaper;
     /** Last weather condition and the resolved palette for weather-linked theme tokens. */
     private String lastWeatherCondition;
     private WeatherPalette.Palette weatherPalette;
@@ -696,6 +726,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.setIntensity(cfg.skyIntensity);
         weatherEffects = findViewById(R.id.weatherEffects);
         if (!cfg.weatherEffects) weatherEffects.setVisibility(View.GONE);
+        magicWallpaper = findViewById(R.id.magicWallpaper);
+        applyFamilyAlbum();
+        configureMagicWallpaper();
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -1330,6 +1363,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         restartIdleClock();
         promptsPaused = false;
         if (weatherEffects != null) weatherEffects.setPaused(false);
+        configureMagicWallpaper();
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
             case REBUILD:
@@ -1406,6 +1440,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private void refreshStills() {
         if (isFinishing() || isDestroyed() || wallpaperPlayer == null || cfg == null) return;
         if (!cfg.wallpaperStillsEnabled || cfg.wallpaperVideoEnabled) return;
+        if (cfg.familyAlbum) {
+            applyFamilyAlbum();
+            return;
+        }
         SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         if (choices.getString(Config.WALLPAPER_CHOICE_KEY, null) != null) return;
         if (Wallpaper360.enabled(this)) return;
@@ -1812,6 +1850,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
         if (weatherEffects != null) weatherEffects.setPaused(true);
+        if (magicWallpaper != null) magicWallpaper.stop();
         wallpaperPlayer.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
@@ -2197,6 +2236,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             weatherEffects.setPalette(cfg.weatherThemeLink && cfg.weatherEffects
                     ? weatherPalette : null, cfg.reducedMotion, cfg.animations);
         }
+        if (magicWallpaper != null) magicWallpaper.setWeatherCondition(condition);
         if (sky != null) {
             sky.setWeather(condition);
             sky.setIntensity(weatherPalette == null
@@ -2830,6 +2870,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if ((cinematic || appGlow) && !festive && accent != glassAccent) {
             glassAccent = accent;
             glass.setAccent(accent);
+        }
+        if (magicWallpaper != null) {
+            magicWallpaper.setFocusAnchor(r.exactCenterX(), r.exactCenterY());
+            int weatherAccent = weatherGlassAccent();
+            magicWallpaper.setFocusTone(accent != 0 ? accent
+                    : weatherAccent != 0 ? weatherAccent : 0xFF7FB6FF);
         }
         if (!glassShown) {
             springX.cancel();

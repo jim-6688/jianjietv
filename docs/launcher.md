@@ -85,11 +85,17 @@ those categories are:
   row opens; About & Support).
 - **Filter fetched wallpapers** toggles the `WallpaperFilter` gate on online wallpaper/video fetching,
   with **New wallpapers per fetch** set to 3, 6 or 10 (Appearance).
+- **Magic roaming tiles** turns on the magic wallpaper layer (roaming tiles, soft full-screen colour
+  wash, focus/weather/music tinting, automatic downgrade under reduced motion or low RAM), with
+  **Roaming intensity** set to **Light**, **Standard** or **Vivid**; **Family album rotation** adds
+  favourited and phone-uploaded photos to the static wallpaper rotation (Appearance).
 - **Show app names** toggles `dock_show_names`; **Open app library** closes the drawer and opens the app
   library for sorting, renaming, hiding and adding apps to the dock (Apps & Dock).
 - **Clock format** picks 12, 24 or **System**; **Weather city** takes a 9-digit itboy city code;
   **Weather theme colours**, **Weather particle effects** and **Match wallpapers to weather** toggle the
   weather-linked palette, particle layer and weather keyword preference (Time & Weather).
+- **Flip clock screensaver** switches the idle dream clock to animated flip digits with a now-playing
+  line and magic backdrop; **Music spectrum on clock** shows the playback spectrum strip (Time & Weather).
 - **Weather card** shows live temperature, condition, city/prefecture, humidity, air quality, wind and
   update time next to a 3-day forecast on a frosted panel whose rim picks up the weather palette. A
   single API call feeds both the card and the weather theme; the report is cached on disk so cold starts

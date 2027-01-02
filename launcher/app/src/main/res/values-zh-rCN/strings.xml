@@ -256,6 +256,15 @@
     <string name="weather_theme_link_label">主题配色随天气联动</string>
     <string name="weather_effects_label">天气轻动效</string>
     <string name="weather_wallpaper_link_label">壁纸按天气筛选</string>
+    <string name="settings_group_magic">神奇壁纸与相册</string>
+    <string name="magic_wallpaper_label">神奇壁纸漫游</string>
+    <string name="magic_intensity_label">漫游强度</string>
+    <string name="magic_light_label">轻</string>
+    <string name="magic_standard_label">标准</string>
+    <string name="magic_vivid_label">鲜明</string>
+    <string name="family_album_label">家庭相册轮播</string>
+    <string name="flip_clock_label">翻页时钟屏保</string>
+    <string name="clock_spectrum_label">时钟音乐频谱</string>
     <string name="phone_manage_label">打开手机管理网页</string>
     <string name="reset_settings_label">恢复电视端默认设置</string>
     <string name="settings_on">开</string>

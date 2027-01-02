@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Screensaver (ClockDream): clock and date that drift around a black screen over an ambient glow. -->
+<!-- Screensaver: thin clock or flip clock and date that drift around a black screen over a slow ambient glow,
+     with an optional magic backdrop, now-playing line and spectrum strip (ClockScene). -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -13,13 +14,25 @@
         android:scaleType="centerCrop"
         android:importantForAccessibility="no" />
 
+    <!-- Magic backdrop: roaming tiles tinted by the weather and the active song. -->
+    <com.gathin.tvhome.MagicWallpaperView
+        android:id="@+id/dreamMagic"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="false"
+        android:clickable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/dreamContent"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- Classic thin clock; hidden when flip_clock is on. -->
         <LinearLayout
+            android:id="@+id/dreamClockPlain"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
@@ -49,6 +62,12 @@
                 android:textAllCaps="true" />
         </LinearLayout>
 
+        <com.gathin.tvhome.FlipClockView
+            android:id="@+id/dreamFlipClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -61,5 +80,27 @@
             android:fontFamily="@string/font_regular"
             android:letterSpacing="0.14"
             android:textAllCaps="true" />
+
+        <TextView
+            android:id="@+id/dreamSong"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="14dp"
+            android:maxWidth="900dp"
+            android:singleLine="true"
+            android:ellipsize="end"
+            android:textColor="#C8FFFFFF"
+            android:textSize="20sp"
+            android:fontFamily="@string/font_regular"
+            android:visibility="gone" />
+
+        <com.gathin.tvhome.SpectrumView
+            android:id="@+id/dreamSpectrum"
+            android:layout_width="360dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

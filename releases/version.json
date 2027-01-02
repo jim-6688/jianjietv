@@ -1,7 +1,7 @@
 {
-  "version_name": "4.2",
-  "version_code": 21,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.2-release.apk",
-  "sha256": "7abacdc67f599bf60a45840c555e5520fab7ad220f94a4e496c2e770cf07cbc8",
-  "notes": "控制中心、天气卡片优化与检查更新"
+  "version_name": "4.3",
+  "version_code": 22,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.3-release.apk",
+  "sha256": "7ad080645408bef47977e59d585bd6bf3a0aae50bdc582724864243e5717b7b6",
+  "notes": "神奇壁纸、家庭相册与翻页时钟"
 }

@@ -11,11 +11,16 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.media.MediaMetadata;
+import android.media.session.MediaController;
+import android.media.session.MediaSessionManager;
+import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.TextView;
 
 import java.io.File;
 import java.time.LocalDateTime;
@@ -47,6 +52,19 @@ final class ClockScene {
     private final ClockRefresh clockRefresh;
     private final ImageView ambient;
     private final GradientDrawable glow;
+    private final View plainClock;
+    private final FlipClockView flipClock;
+    private final TextView song;
+    private final SpectrumView spectrum;
+    private final MagicWallpaperView magic;
+    private final Config cfg;
+    private final Runnable mediaTick = new Runnable() {
+        @Override
+        public void run() {
+            pollMusic();
+            handler.postDelayed(this, 1_000L);
+        }
+    };
     private int colorIndex;
     private int glowColor;
     /** clock_wallpaper or clock_glow false: something else (a picture, or plain black) replaced the coloured glow. */
@@ -67,6 +85,7 @@ final class ClockScene {
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
+            if (flipClock != null && flipClock.getVisibility() == View.VISIBLE) flipClock.update(false);
             moveClock();
             shiftGlow();
             advanceWallpaper();
@@ -84,6 +103,37 @@ final class ClockScene {
         ambient.setBackground(glow);
         ambient.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
                 glow.setGradientRadius((r - l) * 0.55f));
+        Config loaded;
+        try {
+            loaded = Config.load(content.getContext());
+        } catch (RuntimeException e) {
+            loaded = null;
+        }
+        cfg = loaded;
+        plainClock = root.findViewById(R.id.dreamClockPlain);
+        flipClock = root.findViewById(R.id.dreamFlipClock);
+        song = root.findViewById(R.id.dreamSong);
+        spectrum = root.findViewById(R.id.dreamSpectrum);
+        magic = root.findViewById(R.id.dreamMagic);
+        boolean useFlip = cfg != null && cfg.flipClock;
+        if (flipClock != null && plainClock != null) {
+            flipClock.setVisibility(useFlip ? View.VISIBLE : View.GONE);
+            plainClock.setVisibility(useFlip ? View.GONE : View.VISIBLE);
+            if (useFlip) {
+                flipClock.setFormat(cfg.clockFormat);
+                flipClock.setReducedMotion(cfg.reducedMotion);
+            }
+        }
+        if (magic != null && cfg != null && cfg.magicWallpaper) {
+            magic.configure(true, Math.min(1, cfg.magicIntensity));
+            HomeWeather.Report report = HomeWeather.cached(content.getContext());
+            String condition = report != null && !report.condition.isEmpty()
+                    ? report.condition : WeatherPalette.savedCondition(content.getContext());
+            magic.setWeatherCondition(condition);
+            magic.setFocusTone(0xFF9AC6FF);
+        } else if (magic != null) {
+            magic.configure(false, 0);
+        }
         colorIndex = random.nextInt(PALETTE.length);
         setGlow(PALETTE[colorIndex]);
     }
@@ -96,13 +146,19 @@ final class ClockScene {
         });
         handler.removeCallbacks(tick);
         handler.postDelayed(tick, Math.max(1_000L, MOVE_MS - System.currentTimeMillis() % MOVE_MS));
+        handler.removeCallbacks(mediaTick);
+        handler.post(mediaTick);
         clockRefresh.start();
+        if (flipClock != null && flipClock.getVisibility() == View.VISIBLE) flipClock.update(true);
+        if (magic != null) magic.start();
         if (wallpaperFile != null && !wallpaperShown) loadWallpaper();
     }
 
     void stop() {
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
+        if (magic != null) magic.stop();
+        if (spectrum != null) spectrum.stop();
         content.animate().cancel();
         wallpaperGeneration++;   // a decode still running must not attach its picture to a stopped scene
     }
@@ -266,5 +322,47 @@ final class ClockScene {
         glowColor = color;
         int c = color & 0x00FFFFFF;
         glow.setColors(new int[]{0x40000000 | c, 0x14000000 | c, 0x00000000 | c});
+    }
+
+    /** Now-playing line, spectrum and magic accent from the active MediaSession (if permitted). */
+    private void pollMusic() {
+        if (song == null || spectrum == null) return;
+        String title = "", artist = "";
+        try {
+            MediaSessionManager msm = (MediaSessionManager) content.getContext()
+                    .getSystemService(Context.MEDIA_SESSION_SERVICE);
+            if (msm != null) {
+                List<MediaController> active = msm.getActiveSessions(null);
+                if (active != null) {
+                    for (MediaController c : active) {
+                        PlaybackState st = c.getPlaybackState();
+                        if (st == null || st.getState() != PlaybackState.STATE_PLAYING) continue;
+                        MediaMetadata md = c.getMetadata();
+                        String t = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
+                        if (t != null && !t.isEmpty()) {
+                            title = t;
+                            String a = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                            artist = a == null ? "" : a;
+                            break;
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // MEDIA_CONTENT_CONTROL is system-signed; the clock stays clean without it.
+        }
+        boolean playing = !title.isEmpty();
+        if (playing) {
+            song.setText(artist.isEmpty() ? title : title + "  ·  " + artist);
+            song.setVisibility(View.VISIBLE);
+            int tone = PALETTE[Math.abs(title.hashCode()) % PALETTE.length] & 0x00FFFFFF;
+            spectrum.setTone(0xFF000000 | tone);
+            spectrum.setPlaying(cfg != null && cfg.clockSpectrum);
+            if (magic != null) magic.setFocusTone(0xFF000000 | tone);
+        } else {
+            song.setVisibility(View.GONE);
+            spectrum.setPlaying(false);
+            if (magic != null) magic.setFocusTone(0xFF9AC6FF);
+        }
     }
 }

@@ -432,6 +432,15 @@
     <bool name="weather_theme_link">true</bool>
     <bool name="weather_effects">true</bool>
     <bool name="weather_wallpaper_link">true</bool>
+    <!-- Magic wallpaper: roaming tiles and a soft full-screen colour wash that follow the focused
+         tile, the live weather and active music playback; intensity 0=light, 1=standard, 2=vivid. -->
+    <bool name="magic_wallpaper">true</bool>
+    <integer name="magic_wallpaper_intensity">1</integer>
+    <!-- Family album: include uploaded/favourited photos in the wallpaper rotation. -->
+    <bool name="family_album">false</bool>
+    <!-- Flip clock screensaver: animated flip digits, now-playing line, spectrum and magic backdrop. -->
+    <bool name="flip_clock">true</bool>
+    <bool name="clock_spectrum">true</bool>
     <!-- Hold OK on a tile opens a small menu: Move (picks the tile up for reordering), Remove from Home (only with
          app_library) and App info. On by default since 3.3; false keeps the old behaviour: holding OK opens the app's
          App info page. A theme's config.json can set "tile_menu" either way. -->

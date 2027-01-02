@@ -81,18 +81,26 @@ final class SettingsController {
     };
     private static final int[] TOGGLE_IDS = {
             R.id.wallpaperFilterChoice, R.id.dockNamesChoice, R.id.weatherThemeChoice,
-            R.id.weatherEffectsChoice, R.id.weatherWallpaperChoice
+            R.id.weatherEffectsChoice, R.id.weatherWallpaperChoice,
+            R.id.magicWallpaperChoice, R.id.familyAlbumChoice,
+            R.id.flipClockChoice, R.id.clockSpectrumChoice
     };
     private static final int[] TOGGLE_LABELS = {
             R.string.wallpaper_filter_label, R.string.dock_show_names_label,
             R.string.weather_theme_link_label, R.string.weather_effects_label,
-            R.string.weather_wallpaper_link_label
+            R.string.weather_wallpaper_link_label,
+            R.string.magic_wallpaper_label, R.string.family_album_label,
+            R.string.flip_clock_label, R.string.clock_spectrum_label
     };
     private static final String[] TOGGLE_KEYS = {
             Config.WALLPAPER_FILTER_KEY, Config.DOCK_SHOW_NAMES_KEY,
             Config.WEATHER_THEME_LINK_KEY, Config.WEATHER_EFFECTS_KEY,
-            Config.WEATHER_WALLPAPER_LINK_KEY
+            Config.WEATHER_WALLPAPER_LINK_KEY,
+            Config.MAGIC_WALLPAPER_KEY, Config.FAMILY_ALBUM_KEY,
+            Config.FLIP_CLOCK_KEY, Config.CLOCK_SPECTRUM_KEY
     };
+    private static final int[] MAGIC_IDS = {R.id.magicLight, R.id.magicStandard, R.id.magicVivid};
+    private static final int[] MAGIC_VALUES = {0, 1, 2};
     private static final int[] FETCH_LIMIT_IDS = {R.id.fetchLimit3, R.id.fetchLimit6, R.id.fetchLimit10};
     private static final int[] FETCH_LIMITS = {3, 6, 10};
     private static final int[] CLOCK_IDS = {R.id.clock12, R.id.clock24, R.id.clockSystem};
@@ -109,6 +117,7 @@ final class SettingsController {
     private final TextView[] navItems = new TextView[NAV_LABELS.length];
     private final TextView[] toggleRows = new TextView[TOGGLE_IDS.length];
     private final TextView[] fetchLimitChoices = new TextView[FETCH_LIMIT_IDS.length];
+    private final TextView[] magicChoices = new TextView[MAGIC_IDS.length];
     private final TextView[] clockChoices = new TextView[CLOCK_IDS.length];
     private View settingsScroll;
     private TextView filmCurrentText;
@@ -231,6 +240,15 @@ final class SettingsController {
             fetchLimitChoices[i] = view.findViewById(FETCH_LIMIT_IDS[i]);
             fetchLimitChoices[i].setOnClickListener(v -> {
                 choices.edit().putInt(Config.WALLPAPER_FETCH_LIMIT_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        for (int i = 0; i < MAGIC_IDS.length; i++) {
+            final int level = MAGIC_VALUES[i];
+            magicChoices[i] = view.findViewById(MAGIC_IDS[i]);
+            magicChoices[i].setOnClickListener(v -> {
+                choices.edit().putInt(Config.MAGIC_INTENSITY_KEY, level).apply();
                 changed();
                 refresh();
             });
@@ -359,7 +377,11 @@ final class SettingsController {
                 case 1: return config.dockShowNames;
                 case 2: return config.weatherThemeLink;
                 case 3: return config.weatherEffects;
-                default: return config.weatherWallpaperLink;
+                case 4: return config.weatherWallpaperLink;
+                case 5: return config.magicWallpaper;
+                case 6: return config.familyAlbum;
+                case 7: return config.flipClock;
+                default: return config.clockSpectrum;
             }
         }
         return choices.getBoolean(key, true);
@@ -403,7 +425,8 @@ final class SettingsController {
         editor.remove(Config.DOCK_COUNT_KEY).remove(Config.DOCK_OPACITY_KEY)
                 .remove(Config.CLOCK_FORMAT_KEY).remove(Config.WALLPAPER_INTERVAL_KEY)
                 .remove(Config.WALLPAPER_CHOICE_KEY).remove(Config.WALLPAPER_VIDEO_KEY)
-                .remove(Config.WALLPAPER_FETCH_LIMIT_KEY).remove(NetInfo.SHOW_IP_KEY);
+                .remove(Config.WALLPAPER_FETCH_LIMIT_KEY).remove(Config.MAGIC_INTENSITY_KEY)
+                .remove(NetInfo.SHOW_IP_KEY);
         editor.apply();
         Toast.makeText(a, R.string.settings_reset_done, Toast.LENGTH_SHORT).show();
         changed();
@@ -619,6 +642,9 @@ final class SettingsController {
         String clock = choices.getString(Config.CLOCK_FORMAT_KEY, current.clockFormat);
         for (int i = 0; i < clockChoices.length; i++)
             clockChoices[i].setSelected(CLOCK_VALUES[i].equals(clock));
+        int magicLevel = choices.getInt(Config.MAGIC_INTENSITY_KEY, current.magicIntensity);
+        for (int i = 0; i < magicChoices.length; i++)
+            magicChoices[i].setSelected(magicLevel == MAGIC_VALUES[i]);
         for (int i = 0; i < toggleRows.length; i++) {
             boolean on = currentToggle(i, current);
             toggleRows[i].setSelected(on);

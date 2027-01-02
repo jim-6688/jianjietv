@@ -61,6 +61,12 @@ final class Config {
     static final String WEATHER_WALLPAPER_LINK_KEY = "weather_wallpaper_link";
     static final String WALLPAPER_FILTER_KEY = "wallpaper_filter_enabled";
     static final String WALLPAPER_FETCH_LIMIT_KEY = "wallpaper_fetch_limit";
+    /** On-TV choices for the magic wallpaper, family album and flip-clock screensaver. */
+    static final String MAGIC_WALLPAPER_KEY = "magic_wallpaper";
+    static final String MAGIC_INTENSITY_KEY = "magic_wallpaper_intensity";
+    static final String FAMILY_ALBUM_KEY = "family_album";
+    static final String FLIP_CLOCK_KEY = "flip_clock";
+    static final String CLOCK_SPECTRUM_KEY = "clock_spectrum";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -303,6 +309,14 @@ final class Config {
     final JSONObject weatherPalette;
     /** Network wallpaper acquisition rules: hosts, keywords, resolution and per-fetch cap. */
     final WallpaperFilter.Rules wallpaperFilter;
+    /** Magic wallpaper ambient layer and its intensity (0 light, 1 standard, 2 vivid). */
+    final boolean magicWallpaper;
+    final int magicIntensity;
+    /** Include uploaded and favourited photos in the wallpaper rotation. */
+    final boolean familyAlbum;
+    /** Flip-clock screensaver with now-playing line, spectrum and magic backdrop. */
+    final boolean flipClock;
+    final boolean clockSpectrum;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -344,7 +358,9 @@ final class Config {
                    boolean wallpaperVideoEnabled, String wallpaperVideoManifest,
                    boolean wallpaperStillsEnabled, String wallpaperStillsManifest, boolean dockOnly, int dockCount, boolean dockShowNames,
                    boolean weatherThemeLink, boolean weatherEffects, boolean weatherWallpaperLink,
-                   JSONObject weatherPalette, WallpaperFilter.Rules wallpaperFilter) {
+                   JSONObject weatherPalette, WallpaperFilter.Rules wallpaperFilter,
+                   boolean magicWallpaper, int magicIntensity, boolean familyAlbum,
+                   boolean flipClock, boolean clockSpectrum) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -472,6 +488,11 @@ final class Config {
         this.weatherThemeLink = weatherThemeLink;
         this.weatherEffects = weatherEffects;
         this.weatherWallpaperLink = weatherWallpaperLink;
+        this.magicWallpaper = magicWallpaper;
+        this.magicIntensity = magicIntensity;
+        this.familyAlbum = familyAlbum;
+        this.flipClock = flipClock;
+        this.clockSpectrum = clockSpectrum;
         this.weatherPalette = weatherPalette;
         this.wallpaperFilter = wallpaperFilter;
     }
@@ -611,6 +632,11 @@ final class Config {
         boolean weatherThemeLink = res.getBoolean(R.bool.weather_theme_link);
         boolean weatherEffects = res.getBoolean(R.bool.weather_effects);
         boolean weatherWallpaperLink = res.getBoolean(R.bool.weather_wallpaper_link);
+        boolean magicWallpaper = res.getBoolean(R.bool.magic_wallpaper);
+        int magicIntensity = res.getInteger(R.integer.magic_wallpaper_intensity);
+        boolean familyAlbum = res.getBoolean(R.bool.family_album);
+        boolean flipClock = res.getBoolean(R.bool.flip_clock);
+        boolean clockSpectrum = res.getBoolean(R.bool.clock_spectrum);
         boolean wallpaperFilterEnabled = true;
         int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
         String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
@@ -743,6 +769,11 @@ final class Config {
             weatherThemeLink = bool(json, "weather_theme_link", weatherThemeLink);
             weatherEffects = bool(json, "weather_effects", weatherEffects);
             weatherWallpaperLink = bool(json, "weather_wallpaper_link", weatherWallpaperLink);
+            magicWallpaper = bool(json, "magic_wallpaper", magicWallpaper);
+            magicIntensity = integer(json, "magic_wallpaper_intensity", magicIntensity, 0, 2);
+            familyAlbum = bool(json, "family_album", familyAlbum);
+            flipClock = bool(json, "flip_clock", flipClock);
+            clockSpectrum = bool(json, "clock_spectrum", clockSpectrum);
             fetchLimit = integer(json, "wallpaper_fetch_limit", fetchLimit, 1, 20);
             allowHosts = joinTerms(json.opt("wallpaper_allow_hosts"), allowHosts);
             excludeHosts = joinTerms(json.opt("wallpaper_exclude_hosts"), excludeHosts);
@@ -765,6 +796,17 @@ final class Config {
             weatherEffects = choices.getBoolean(WEATHER_EFFECTS_KEY, weatherEffects);
         if (choices.contains(WEATHER_WALLPAPER_LINK_KEY))
             weatherWallpaperLink = choices.getBoolean(WEATHER_WALLPAPER_LINK_KEY, weatherWallpaperLink);
+        if (choices.contains(MAGIC_WALLPAPER_KEY))
+            magicWallpaper = choices.getBoolean(MAGIC_WALLPAPER_KEY, magicWallpaper);
+        if (choices.contains(MAGIC_INTENSITY_KEY))
+            magicIntensity = Math.max(0, Math.min(2,
+                    choices.getInt(MAGIC_INTENSITY_KEY, magicIntensity)));
+        if (choices.contains(FAMILY_ALBUM_KEY))
+            familyAlbum = choices.getBoolean(FAMILY_ALBUM_KEY, familyAlbum);
+        if (choices.contains(FLIP_CLOCK_KEY))
+            flipClock = choices.getBoolean(FLIP_CLOCK_KEY, flipClock);
+        if (choices.contains(CLOCK_SPECTRUM_KEY))
+            clockSpectrum = choices.getBoolean(CLOCK_SPECTRUM_KEY, clockSpectrum);
         if (choices.contains(DOCK_SHOW_NAMES_KEY))
             dockShowNames = choices.getBoolean(DOCK_SHOW_NAMES_KEY, dockShowNames);
         WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
@@ -916,7 +958,8 @@ final class Config {
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
                 wallpaperVideoEnabled, wallpaperVideoManifest, wallpaperStillsEnabled, wallpaperStillsManifest,
                 dockOnly && dockRow, dockCount, dockShowNames,
-                weatherThemeLink, weatherEffects, weatherWallpaperLink, weatherPalette, wallpaperFilter);
+                weatherThemeLink, weatherEffects, weatherWallpaperLink, weatherPalette, wallpaperFilter,
+                magicWallpaper, magicIntensity, familyAlbum, flipClock, clockSpectrum);
     }
 
     /**
@@ -963,7 +1006,9 @@ final class Config {
                     .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY)
                     .remove(DOCK_SHOW_NAMES_KEY).remove(WEATHER_THEME_LINK_KEY)
                     .remove(WEATHER_EFFECTS_KEY).remove(WEATHER_WALLPAPER_LINK_KEY)
-                    .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY);
+                    .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY)
+                    .remove(MAGIC_WALLPAPER_KEY).remove(MAGIC_INTENSITY_KEY).remove(FAMILY_ALBUM_KEY)
+                    .remove(FLIP_CLOCK_KEY).remove(CLOCK_SPECTRUM_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
