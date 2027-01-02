@@ -1,8 +1,16 @@
 package com.gathin.tvhome;
 
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.Looper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
@@ -15,10 +23,14 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * 电视上的一个局域网小服务：手机扫码打开的就是它提供的配置页。
@@ -33,6 +45,8 @@ import java.util.Map;
  *   <li>{@code GET /agg/vod}：把聚合配置（{@link FilmSourceAggregator} 生成的文件）提供给影视 App；
  *   </li>
  *   <li>{@code GET /live/4k.m3u}：内置直播清单（{@link Live4k}，含 4K/央视/卫视/特色频道）。</li>
+ *   <li>{@code GET/POST /api/apps}：手机扫码整理应用排序与隐藏，写入 {@link PhoneApps} 与 {@link Order}，即时生效；</li>
+ *   <li>{@code GET/POST /api/tasks}：后台任务面板状态与手动触发（{@link BackgroundTasks}）。</li>
  * </ul>
  *
  * <p>服务随桌面进程常驻：上传的 py 就是影视 App 的配置地址，设置页关掉也不能让这个地址 404。
@@ -53,10 +67,16 @@ final class ConfigServer {
     /** 同一时刻只跑一个：桌面进程常驻，设置页、影视墙进来都复用同一个实例。 */
     private static volatile ConfigServer live;
     private static volatile Runnable wallpaperUploaded;
+    private static volatile Runnable appsChanged;
 
     /** 手机上传照片后由首页注册，立即把新壁纸刷到屏幕上。 */
     static void setWallpaperUploadedListener(Runnable callback) {
         wallpaperUploaded = callback;
+    }
+
+    /** 手机扫码整理了应用排序/隐藏后由首页注册，立即重建磁贴而不重启桌面。 */
+    static void setAppsChangedListener(Runnable callback) {
+        appsChanged = callback;
     }
 
     private final Context app;
@@ -226,6 +246,14 @@ final class ConfigServer {
                 applyForm(out, FormBody.urlEncoded(body));
             } else if ("POST".equals(method) && path.equals("/upload")) {
                 receiveUpload(out, headers, body);
+            } else if ("GET".equals(method) && path.equals("/api/apps")) {
+                send(out, 200, "application/json; charset=utf-8", appsJson().toString());
+            } else if ("POST".equals(method) && path.equals("/api/apps")) {
+                saveApps(out, FormBody.urlEncoded(body));
+            } else if ("GET".equals(method) && path.equals("/api/tasks")) {
+                tasksJson(out);
+            } else if ("POST".equals(method) && path.equals("/api/tasks")) {
+                runTaskApi(out, FormBody.urlEncoded(body));
             } else if ("GET".equals(method) && path.startsWith("/py/")) {
                 servePy(out, path.substring(4));
             } else if ("GET".equals(method) && path.equals(FilmSourceAggregator.AGG_PATH)) {
@@ -439,6 +467,147 @@ final class ConfigServer {
         send(out, 200, "application/json; charset=utf-8", bytes);
     }
 
+    // ---- 手机扫码应用管理与后台任务 -------------------------------------------------------------
+
+    /** 电视上可见的全部启动器应用，按当前生效的桌面顺序排列。 */
+    private List<JSONObject> appEntries() {
+        PackageManager pm = app.getPackageManager();
+        Config cfg = Config.load(app);
+        Map<String, Integer> ranks = Order.ranks(Order.load(Order.file(app)), cfg.dockApps);
+        List<ResolveInfo> resolved = pm.queryIntentActivities(
+                new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0);
+        Map<String, JSONObject> byKey = new LinkedHashMap<>();
+        if (resolved != null) {
+            for (ResolveInfo ri : resolved) {
+                ActivityInfo ai = ri.activityInfo;
+                if (ai == null || ai.packageName == null || ai.name == null) continue;
+                String key = new ComponentName(ai.packageName, ai.name).flattenToShortString();
+                if (byKey.containsKey(key)) continue;
+                JSONObject item = new JSONObject();
+                try {
+                    item.put("pkg", ai.packageName);
+                    item.put("key", key);
+                    item.put("label", String.valueOf(ri.loadLabel(pm)));
+                    item.put("hidden", cfg.hiddenApps.contains(ai.packageName));
+                    item.put("dock", cfg.dockApps.contains(ai.packageName));
+                    item.put("rank", ranks.containsKey(key) ? ranks.get(key) : Integer.MAX_VALUE);
+                } catch (Exception ignored) {
+                    continue;
+                }
+                byKey.put(key, item);
+            }
+        }
+        List<JSONObject> entries = new ArrayList<>(byKey.values());
+        entries.sort(Comparator.comparingInt(o -> o.optInt("rank")));   // stable: equal ranks keep PM order
+        return entries;
+    }
+
+    private static List<String> keysOf(List<JSONObject> entries) {
+        List<String> keys = new ArrayList<>();
+        for (JSONObject item : entries) keys.add(item.optString("key", ""));
+        return keys;
+    }
+
+    private JSONObject appsJson() {
+        JSONObject out = new JSONObject();
+        List<JSONObject> entries = appEntries();
+        JSONArray apps = new JSONArray();
+        for (JSONObject item : entries) apps.put(item);
+        try {
+            List<String> savedOrder = PhoneApps.order(app);
+            out.put("apps", apps);
+            out.put("order", new JSONArray(savedOrder.isEmpty() ? keysOf(entries) : savedOrder));
+            out.put("hidden", new JSONArray(PhoneApps.hidden(app)));
+            out.put("port", port);
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    /** 手机提交完整的排序与隐藏名单：只认可电视上真实存在的 key/包名，保存后立即重建磁贴。 */
+    private void saveApps(OutputStream out, Map<String, String> form) throws IOException {
+        String orderRaw = trim(form.get("order"));
+        String hiddenRaw = trim(form.get("hidden"));
+        List<JSONObject> entries = appEntries();
+        Set<String> validKeys = new HashSet<>();
+        Set<String> validPkgs = new HashSet<>();
+        for (JSONObject item : entries) {
+            validKeys.add(item.optString("key", ""));
+            validPkgs.add(item.optString("pkg", ""));
+        }
+        List<String> keys = filter(split(orderRaw), validKeys);
+        List<String> hidden = filter(split(hiddenRaw), validPkgs);
+        boolean saved = PhoneApps.save(app, keys, hidden);
+        if (saved && !orderRaw.isEmpty() && !keys.isEmpty()) {
+            Config cfg = Config.load(app);
+            Order existing = Order.load(Order.file(app));
+            int docked = Order.docked(existing, cfg.dockApps);
+            if (docked > keys.size()) docked = -1;
+            Order.save(Order.file(app), new Order(Order.dockKey(cfg.dockApps), keys, docked));
+        }
+        if (saved) {
+            Runnable cb = appsChanged;
+            if (cb != null) main.post(cb);
+            notifyListener("手机已更新应用排序与隐藏（隐藏 " + hidden.size() + " 个）");
+        }
+        JSONObject result = new JSONObject();
+        try {
+            result.put("ok", saved);
+            result.put("order", keys.size());
+            result.put("hidden", hidden.size());
+        } catch (Exception ignored) {
+        }
+        send(out, saved ? 200 : 500, "application/json; charset=utf-8", result.toString());
+    }
+
+    private void tasksJson(OutputStream out) throws IOException {
+        JSONObject result = new JSONObject();
+        try {
+            result.put("running", BackgroundTasks.busy());
+            result.put("tasks", TaskLog.snapshot(app));
+        } catch (Exception ignored) {
+        }
+        send(out, 200, "application/json; charset=utf-8", result.toString());
+    }
+
+    /** 触发后台任务：立即回执，结果在 /api/tasks 与电视后台任务面板里查看。 */
+    private void runTaskApi(OutputStream out, Map<String, String> form) throws IOException {
+        String id = trim(form.get("task"));
+        JSONObject result = new JSONObject();
+        if (!TaskLog.known(id)) {
+            try {
+                result.put("ok", false).put("error", "未知任务");
+            } catch (Exception ignored) {
+            }
+            send(out, 400, "application/json; charset=utf-8", result.toString());
+            return;
+        }
+        BackgroundTasks.run(app, id, null);
+        try {
+            result.put("ok", true).put("started", true).put("task", id);
+        } catch (Exception ignored) {
+        }
+        send(out, 200, "application/json; charset=utf-8", result.toString());
+    }
+
+    private static List<String> split(String raw) {
+        List<String> out = new ArrayList<>();
+        if (raw == null || raw.isEmpty()) return out;
+        for (String part : raw.split(",")) {
+            String s = part.trim();
+            if (!s.isEmpty()) out.add(s);
+        }
+        return out;
+    }
+
+    private static List<String> filter(List<String> values, Set<String> valid) {
+        List<String> out = new ArrayList<>();
+        for (String v : values) {
+            if (valid.contains(v) && !out.contains(v)) out.add(v);
+        }
+        return out;
+    }
+
     private void notifyListener(String message) {
         Listener target = listener;
         if (target != null) main.post(() -> target.onRemoteChange(message));
@@ -453,6 +622,8 @@ final class ConfigServer {
         List<String[]> sources = FilmSources.all(app);
         List<String[]> liveSources = FilmSources.allLive(app);
         List<File> pys = FilmSources.pyFiles(app);
+        List<JSONObject> apps = appEntries();
+        JSONArray taskHistory = TaskLog.snapshot(app);
 
         StringBuilder rows = new StringBuilder();
         for (int i = 0; i < sources.size(); i++) {
@@ -480,6 +651,39 @@ final class ConfigServer {
                         .append("</span><span class=\"url\">").append(esc(url)).append("</span></div>");
             }
         }
+        StringBuilder appRows = new StringBuilder();
+        Set<String> phoneHidden = new HashSet<>(PhoneApps.hidden(app));
+        for (JSONObject item : apps) {
+            String key = item.optString("key", "");
+            String pkg = item.optString("pkg", "");
+            String label = item.optString("label", pkg);
+            appRows.append("<div class=\"app\" data-key=\"").append(esc(key))
+                    .append("\" data-pkg=\"").append(esc(pkg)).append("\">")
+                    .append("<button type=\"button\" class=\"mini\" onclick=\"move(this,1)\">▲</button>")
+                    .append("<button type=\"button\" class=\"mini\" onclick=\"move(this,-1)\">▼</button>")
+                    .append("<span class=\"name\">").append(esc(label))
+                    .append("<span class=\"url\">").append(esc(pkg)).append("</span></span>")
+                    .append("<label class=\"hide\"><input type=\"checkbox\"")
+                    .append(item.optBoolean("hidden") || phoneHidden.contains(pkg) ? " checked>" : ">")
+                    .append("隐藏</label></div>");
+        }
+        StringBuilder taskRows = new StringBuilder();
+        for (int i = 0; i < TaskLog.IDS.length; i++) {
+            taskRows.append("<form method=\"post\" action=\"/api/tasks\" class=\"taskBtn\">")
+                    .append("<input type=\"hidden\" name=\"task\" value=\"").append(TaskLog.IDS[i]).append("\">")
+                    .append("<button type=\"submit\">").append(TaskLog.LABELS[i]).append("</button></form>");
+        }
+        StringBuilder taskLog = new StringBuilder();
+        for (int i = taskHistory.length() - 1; i >= 0; i--) {
+            JSONObject entry = taskHistory.optJSONObject(i);
+            if (entry == null) continue;
+            taskLog.append("<div class=\"hint\">").append(esc(entry.optString("time", "")))
+                    .append(" · ").append(esc(entry.optString("name", "")))
+                    .append(" · ").append("ok".equals(entry.optString("status")) ? "完成" : "失败")
+                    .append("：").append(esc(entry.optString("message", ""))).append("</div>");
+        }
+        if (taskLog.length() == 0) taskLog.append("<p class=\"hint\">还没有后台任务记录。</p>");
+
         String bannerHtml = banner == null ? ""
                 : "<div class=\"banner\">" + esc(banner).replace("\n", "<br>") + "</div>";
 
@@ -505,7 +709,24 @@ final class ConfigServer {
                 + ".py{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;margin:8px 0;background:#121a22;"
                 + "border:1px solid #1f2a35;border-radius:12px}"
                 + ".hint{color:#7f8d9b;font-size:13px}"
+                + ".app{display:flex;align-items:center;gap:8px;padding:9px 10px;margin:6px 0;background:#141b23;"
+                + "border:1px solid #202b36;border-radius:12px}"
+                + ".app .name{flex:1;min-width:0}.app .url{flex:1 0 100%}"
+                + ".mini{padding:6px 10px;margin:0;width:auto;font-size:14px;border-radius:9px;background:#263342;color:#e8eef4}"
+                + ".hide{display:flex;align-items:center;gap:5px;font-size:13px;color:#c8d4de;white-space:nowrap}"
+                + ".hide input{width:16px;height:16px;margin:0}"
+                + ".tasks{display:flex;flex-wrap:wrap;gap:8px}.taskBtn{flex:1 1 45%;margin:0}"
+                + ".taskBtn button{margin:0;font-size:14px;padding:11px;background:#263342;color:#e8eef4}"
                 + "</style></head><body>"
+                + "<script>"
+                + "function move(b,d){var r=b.parentNode,s=d>0?r.previousElementSibling:r.nextElementSibling;"
+                + "if(!s||!s.classList.contains('app'))return;d>0?r.parentNode.insertBefore(r,s):r.parentNode.insertBefore(s,r);}"
+                + "function collect(){var f=document.getElementById('appsForm'),o=[],h=[];"
+                + "f.querySelectorAll('.app').forEach(function(r){o.push(r.dataset.key);"
+                + "if(r.querySelector('input[type=checkbox]').checked)h.push(r.dataset.pkg);});"
+                + "document.getElementById('orderInput').value=o.join(',');"
+                + "document.getElementById('hiddenInput').value=h.join(',');return true;}"
+                + "</script>"
                 + "<h1>数据源配置</h1>"
                 + "<p class=\"sub\">领先桌面 · 点播：" + esc(currentVod == null ? "未切换过" : currentVod)
                 + " · 直播：" + esc(currentLive == null ? "未切换过" : currentLive) + "</p>"
@@ -544,6 +765,19 @@ final class ConfigServer {
                 + "<p class=\"hint\">横屏 JPEG/PNG/WebP，长边 1280 以上、短边 720 以上、10MB 以内；"
                 + "上传后自动加入壁纸收藏并立刻生效。</p>"
                 + "</form>"
+                + "<form id=\"appsForm\" method=\"post\" action=\"/api/apps\" onsubmit=\"return collect()\">"
+                + "<h2>应用排序与隐藏</h2>"
+                + "<p class=\"hint\">▲ ▼ 调整首页应用顺序；勾选「隐藏」即从桌面移除，取消勾选即可恢复。"
+                + "保存后立即生效，不需要重启桌面。</p>"
+                + appRows
+                + "<input type=\"hidden\" name=\"order\" id=\"orderInput\">"
+                + "<input type=\"hidden\" name=\"hidden\" id=\"hiddenInput\">"
+                + "<button type=\"submit\">保存应用排序与隐藏</button>"
+                + "</form>"
+                + "<h2>后台任务</h2>"
+                + "<div class=\"tasks\">" + taskRows + "</div>"
+                + "<p class=\"hint\">点选后任务在电视后台执行，约数秒；下面是最新的执行记录。</p>"
+                + taskLog
                 + "</body></html>";
     }
 

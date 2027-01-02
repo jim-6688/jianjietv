@@ -286,4 +286,12 @@
     <string name="control_update_found">发现新版本 %1$s</string>
     <string name="control_update_failed">暂时无法连接更新服务</string>
     <string name="control_open_in_browser">打开下载页</string>
+    <string name="control_tasks">后台任务</string>
+    <string name="task_panel_title">后台任务</string>
+    <string name="task_panel_hint">任务在电视后台执行，结果只记录在本机。</string>
+    <string name="task_panel_recent">最近记录</string>
+    <string name="task_panel_busy">已有任务正在执行，请稍候</string>
+    <string name="task_panel_running">正在执行：%1$s…</string>
+    <string name="task_panel_result">%1$s：%2$s</string>
+    <string name="task_panel_empty">还没有后台任务记录。</string>
 </resources>

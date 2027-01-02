@@ -671,6 +671,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cfg = Config.load(this);
         // 上传的 py 就是影视 App 的配置源地址：小服务随桌面进程常驻，设置页关掉也不能让地址 404。
         ConfigServer.setWallpaperUploadedListener(() -> applySettingsLive());
+        ConfigServer.setAppsChangedListener(() -> {
+            cfg = Config.load(this);
+            reloadApps(false);
+        });
         ConfigServer.start(this, null);
         homeAppKeys = RemoteKeys.parseAppKeys(cfg.appKeys);
         clockFormat = cfg.clockFormat;

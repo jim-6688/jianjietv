@@ -54,6 +54,9 @@ public class MaintenanceActivity extends ToolActivity {
     protected void build() {
         heading("手机远程管理");
         line("电视桌面常驻 8899 管理页：同一 Wi-Fi 下可直接换源、上传 py 与照片，不需要插 U 盘。");
+        action(R.drawable.ic_scan, "扫码绑定管理（应用排序 / 隐藏 / 后台任务）",
+                v -> startActivity(new Intent(this, PhoneBindActivity.class)));
+        line("扫电视二维码得到管理页地址后绑定手机，可直接整理首页应用与查看后台任务，无需 ADB。");
         action(R.drawable.ic_wifi, "打开电视管理网页", v -> {
             if (TextUtils.isEmpty(manageUrl)) {
                 status("请先扫描并选择电视");

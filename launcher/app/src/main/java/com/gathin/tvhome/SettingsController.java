@@ -222,6 +222,10 @@ final class SettingsController {
             host.openHistory();
         });
         view.findViewById(R.id.phoneManageChoice).setOnClickListener(v -> host.openSources());
+        view.findViewById(R.id.phoneTasksChoice).setOnClickListener(v -> {
+            host.close();
+            a.startActivity(new android.content.Intent(a, TaskPanelActivity.class));
+        });
         view.findViewById(R.id.resetPageChoice).setOnClickListener(v -> resetOnTvChoices());
 
         // 开关行：主题默认值来自 Config.load，电视端点过之后用 SharedPreferences 覆盖。

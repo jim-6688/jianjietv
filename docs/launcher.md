@@ -72,9 +72,11 @@ those categories are:
   (Remote & Inputs).
 - **Control centre** opens the two-column glass control panel (also reachable from the top-bar icon and,
   when `settings_key_panel` is on, the remote's Settings key): desktop settings, phone pairing, playback
-  history, signal source and **Check for updates** on the left; TV settings, picture, network, apps and
-  Home guard status on the right. Updates only report the latest version, download link and SHA-256;
-  nothing is downloaded or installed automatically (Remote & Inputs).
+  history, signal source, **Check for updates** and **Background tasks** on the left; TV settings,
+  picture, network, apps and Home guard status on the right. Updates only report the latest version,
+  download link and SHA-256; nothing is downloaded or installed automatically (Remote & Inputs).
+  **Background tasks** is also listed under Phone connection: manual runs of weather refresh, wallpaper
+  fetch, aggregated source generation and update check, with the last 24 local results.
 - **Film sources** opens the source list in the same drawer: pick a source for the film app, or scan the
   QR code with a phone on the same Wi-Fi to switch it or add a custom URL. A `.py` uploaded from the
   phone is a config source in its own right: it goes **above every built-in source** (newest upload
@@ -209,3 +211,22 @@ Up and Down move one row. The top buttons never fall through to tiles, and Down 
 dock tile you came from. The last focused app is remembered, and installing or removing an app refreshes
 the tiles while Home is open. App banners load at xhdpi or better, so low-density TV UIs do not downsample
 them before the focus zoom.
+
+## Phone pairing and background tasks
+
+The QR code in **Control centre → Phone pairing** (or **Settings → Phone connection**) opens the
+TV's LAN `ConfigServer` at `http://<tv-ip>:8899/`. Besides source switching and wallpaper upload, the
+page now offers:
+
+- **App order and hiding**: up/down reorder buttons and a Hide checkbox per launcher app. Saving posts
+  to `/api/apps`, writes `files/phone_apps.json` and `order.txt`, and rebuilds the dock immediately
+  without restarting the launcher or changing the active theme. `GET /api/apps` returns the app list,
+  current order and phone-managed hidden packages.
+- **Background tasks**: manual runs of weather refresh, wallpaper fetch, aggregated source generation
+  and update check via `POST /api/tasks`; `GET /api/tasks` returns the last 24 results from
+  `files/tasks.json`. The same panel is available on the TV from **Control centre → Background tasks**
+  or **Settings → Phone connection → Background tasks**. Tasks never download/install APKs or disable
+  apps.
+
+The phone companion's **TV maintenance → Scan-to-bind management** (`PhoneBindActivity`) uses the same
+two JSON endpoints, so the same Wi-Fi QR code binds the phone app without ADB or a pairing code.

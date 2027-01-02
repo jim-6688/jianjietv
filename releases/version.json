@@ -1,7 +1,7 @@
 {
-  "version_name": "4.3",
-  "version_code": 22,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.3-release.apk",
-  "sha256": "7ad080645408bef47977e59d585bd6bf3a0aae50bdc582724864243e5717b7b6",
-  "notes": "神奇壁纸、家庭相册与翻页时钟"
+  "version_name": "4.4",
+  "version_code": 23,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.4-release.apk",
+  "sha256": "1840c24e1afb40ba162ffa243329cd8279cd08a3c768e4c1c0a51d46b8f7a816",
+  "notes": "扫码绑定应用排序/隐藏与电视端后台任务面板"
 }

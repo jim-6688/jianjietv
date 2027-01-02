@@ -456,6 +456,11 @@
                             style="@style/SettingsRow"
                             android:layout_marginTop="16dp"
                             android:text="@string/phone_manage_label" />
+
+                        <TextView
+                            android:id="@+id/phoneTasksChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/control_tasks" />
                     </LinearLayout>
 
                     <!-- 7 · 关于与支持 -->

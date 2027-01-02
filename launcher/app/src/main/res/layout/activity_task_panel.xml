@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TV background-task panel: manual runs on the left, recent results on the right. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrim"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:id="@+id/panel"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginTop="96dp"
+        android:layout_marginEnd="40dp"
+        android:orientation="horizontal"
+        android:gravity="top"
+        android:background="@drawable/glass_panel"
+        android:padding="16dp"
+        android:elevation="12dp">
+
+        <LinearLayout
+            android:layout_width="300dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/task_panel_title"
+                android:textColor="#F2FFFFFF"
+                android:textSize="22sp"
+                android:fontFamily="@string/font_medium" />
+
+            <LinearLayout
+                android:id="@+id/taskRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/taskHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="10dp"
+                android:text="@string/task_panel_hint"
+                android:textColor="#A6FFFFFF"
+                android:textSize="13sp"
+                android:fontFamily="@string/font_body" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="#33FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="360dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/task_panel_recent"
+                android:textColor="#F2FFFFFF"
+                android:textSize="22sp"
+                android:fontFamily="@string/font_medium" />
+
+            <ScrollView
+                android:layout_width="match_parent"
+                android:layout_height="340dp">
+
+                <LinearLayout
+                    android:id="@+id/historyRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

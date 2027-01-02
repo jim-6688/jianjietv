@@ -18,8 +18,9 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
 | 6 | TV 遥控器与品牌遥控码 | ✅ 已实现 | 通用键 + 应用快捷键按品牌自动选专属键码（`RemoteCodes.java`） |
 | 7 | 手机配置同步到 TV | ✅ 已实现 | `SyncActivity` 编辑列数/dock/hidden/键码 → 生成 config.json → 推电视 → 重启桌面 |
 | 8 | 电视维护（对齐 HaloTV 手机助手） | ✅ 已实现 | `MaintenanceActivity`：打开 8899 管理网页、上传照片当壁纸、守护状态检查与恢复原厂桌面、清理第三方后台、生成/复制诊断报告 |
+| 9 | 扫码绑定管理（v0.3 新增） | ✅ 已实现 | `PhoneBindActivity`：扫电视二维码绑定 8899 管理页，整理首页应用排序/隐藏，查看并触发电视后台任务，无需 ADB |
 
-八个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
+九个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
 
 ## 电视维护（v0.2 新增）
 
@@ -30,6 +31,15 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
 - **守护状态与恢复原厂桌面**：ADB 读取默认 Home、`HomeKeyService` 无障碍服务与桌面内部号；从系统 HOME 候选中选择后只做 `cmd package set-home-activity`，不禁用任何应用，可随时切回。
 - **清理第三方后台**：`ps -A` 筛选第三方进程后逐个 `am force-stop`，跳过核心包、领先桌面与韵栖测试包。
 - **诊断报告**：本地收集手机与电视型号/固件/桌面版本/守护状态，生成可复制文本，不含密钥、Wi-Fi 名与公网 IP；分享时请遮盖局域网 IP 与设备标识。
+
+## 扫码绑定管理（v0.3 新增）
+
+- **绑定**：扫电视「控制中心 → 手机扫码」的二维码，把 `http://<电视IP>:8899/` 粘贴到「扫码绑定管理」；
+  已扫描发现电视时会自动填入。全程走局域网 ConfigServer，不依赖 ADB 或配对码。
+- **应用排序与隐藏**：`GET /api/apps` 取电视应用、当前顺序与隐藏名单；▲ ▼ 调整顺序、勾选隐藏；
+  `POST /api/apps` 写回 `phone_apps.json` 与 `order.txt`，电视首页立即重建磁贴，不重启桌面、不改主题。
+- **后台任务**：`POST /api/tasks` 触发天气刷新 / 壁纸补新 / 聚合源生成 / 检查更新，
+  `GET /api/tasks` 读取最近 24 条执行结果；电视端也可从控制中心或设置进入同一个后台任务面板。
 
 ## 目录
 
@@ -42,6 +52,7 @@ mobile/
     RemoteActivity      功能6：TV 遥控器（含品牌键码）
     SyncActivity        功能7：配置同步到 TV
     MaintenanceActivity 功能8：管理网页 / 壁纸上传 / 守护恢复 / 后台清理 / 诊断
+    PhoneBindActivity   功能9：扫码绑定 / 应用排序隐藏 / 后台任务（HTTP 8899）
     ToolActivity        通用页面基类（标题 + 状态条 + 内容区）
     Brands.java         品牌开启路径资料
     RemoteCodes.java    品牌识别 + 应用专属键码表（可扩展）

@@ -52,6 +52,14 @@ public final class QuickSettingsActivity extends Activity {
         addRow(quick, R.drawable.ic_input, R.string.signal_source, "",
                 homeIntent(MainActivity.ACTION_VIEW_INPUTS));
         addRow(quick, R.drawable.ic_settings, R.string.control_check_update, "", this::checkUpdate);
+        addRow(quick, R.drawable.ic_swap_vert, R.string.control_tasks, "", () -> {
+            try {
+                startActivity(new Intent(this, TaskPanelActivity.class));
+            } catch (ActivityNotFoundException e) {
+                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+            }
+            finish();
+        });
 
         addRow(system, R.drawable.ic_settings, R.string.tv_settings, "",
                 SystemSettings.intent(this, Settings.ACTION_SETTINGS));

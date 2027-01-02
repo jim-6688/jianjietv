@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
         setFeature(R.id.btnSetup, R.drawable.ic_download, "安装 TV 版并守护",
                 "推送安装并设为默认桌面");
         setFeature(R.id.btnMaintenance, R.drawable.ic_shield, "电视维护",
-                "管理网页 / 上传壁纸 / 守护与诊断");
+                "扫码绑定 / 管理网页 / 上传壁纸 / 守护与诊断");
         setFeature(R.id.btnRemote, R.drawable.ic_remote, "TV 遥控器",
                 "方向 / 确认 / 音量，按品牌自动选键码");
         setFeature(R.id.btnApps, R.drawable.ic_apps, "TV 软件管理",

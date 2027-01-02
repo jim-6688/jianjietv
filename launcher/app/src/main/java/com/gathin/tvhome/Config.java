@@ -941,6 +941,14 @@ final class Config {
         Festival festival = json == null ? Festival.NONE : Festival.parse(festivalName(json),
                 string(json, "festival_until", ""), string(json, "greeting", ""), string(json, "accent_color", ""));
 
+        // 手机扫码管理里勾选隐藏的应用合并进隐藏名单；与主题配置分开存，重启和换主题都不丢。
+        List<String> phoneHidden = PhoneApps.hidden(ctx);
+        if (!phoneHidden.isEmpty()) {
+            java.util.Set<String> mergedHidden = new java.util.LinkedHashSet<>(hidden);
+            mergedHidden.addAll(phoneHidden);
+            hidden = new ArrayList<>(mergedHidden);
+        }
+
         return new Config(dock, fillDock, hidden, libraryApps, libraryExcludedApps, liveTv, liveTvAction, liveTvInputId, packageMap(launchActions), packageMap(appLabels),
                 packageMap(appBanners), panelService, panelAction, panelExtra, coocaaSources, inputAction, inputSources, inputUriScheme, Math.max(1, columns),
                 Math.max(0, rowsBelow), animations, advancedEffects, shamsi, greetingName, moduleCards, reducedMotion, bootToLiveTv,

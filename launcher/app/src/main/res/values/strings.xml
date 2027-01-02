@@ -300,4 +300,12 @@
     <string name="control_update_found">Update available: %1$s</string>
     <string name="control_update_failed">Could not reach the update service</string>
     <string name="control_open_in_browser">Open download page</string>
+    <string name="control_tasks">Background tasks</string>
+    <string name="task_panel_title">Background tasks</string>
+    <string name="task_panel_hint">Runs in the background; results are recorded locally.</string>
+    <string name="task_panel_recent">Recent results</string>
+    <string name="task_panel_busy">A task is already running, please wait</string>
+    <string name="task_panel_running">Running: %1$s…</string>
+    <string name="task_panel_result">%1$s: %2$s</string>
+    <string name="task_panel_empty">No task has run yet.</string>
 </resources>
