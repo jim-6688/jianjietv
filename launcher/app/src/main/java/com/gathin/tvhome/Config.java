@@ -285,6 +285,16 @@ final class Config {
     final boolean wallpaperVideoEnabled;
     /** Video manifest: "aerial" (built-in Apple list) or a remote {"videos":[{"url":...}]} URL. */
     final String wallpaperVideoManifest;
+    /** Theme colours and sky opacity follow the live weather and day/night (weather_theme_link). */
+    final boolean weatherThemeLink;
+    /** Restrained weather particle/veil layer (weather_effects), off under reduced_motion. */
+    final boolean weatherEffects;
+    /** Prefer wallpapers whose tags match today's weather category (weather_wallpaper_link). */
+    final boolean weatherWallpaperLink;
+    /** Optional per-condition token overrides from a theme's weather_palette object. */
+    final JSONObject weatherPalette;
+    /** Network wallpaper acquisition rules: hosts, keywords, resolution and per-fetch cap. */
+    final WallpaperFilter.Rules wallpaperFilter;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -324,7 +334,9 @@ final class Config {
                    Map<String, Set<String>> wallpaperMoods, boolean gamepadPassthrough, boolean consumeVolumeKeys, boolean powerOnHome, boolean homeLongPressHome, boolean wifiStatusWarnings, List<String> topBarApps, boolean showGreeting, boolean headerWhite, boolean clockWallpaper, int clockWallpaperDim, boolean clockGlow, String glassStyle, boolean singleRow, boolean dockBandAll, boolean lunarDate, int lunarUtcOffset, boolean dateBelowClock, boolean vpnPill, String locale, boolean powerOnHomeAlways, boolean inputsConnectedOnly,
                    int openOnStartNetworkWait, boolean openOnStartOnWake, boolean iconOnlyVpn, String clockFormat, boolean backOpensClock, boolean glowSnap,
                    boolean wallpaperVideoEnabled, String wallpaperVideoManifest,
-                   boolean wallpaperStillsEnabled, String wallpaperStillsManifest, boolean dockOnly, int dockCount, boolean dockShowNames) {
+                   boolean wallpaperStillsEnabled, String wallpaperStillsManifest, boolean dockOnly, int dockCount, boolean dockShowNames,
+                   boolean weatherThemeLink, boolean weatherEffects, boolean weatherWallpaperLink,
+                   JSONObject weatherPalette, WallpaperFilter.Rules wallpaperFilter) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -449,6 +461,11 @@ final class Config {
         this.glowStyle = glowStyle(glowStyle);
         this.wallpaperCaptions = wallpaperCaptions;
         this.glassStyle = glassStyle(glassStyle);
+        this.weatherThemeLink = weatherThemeLink;
+        this.weatherEffects = weatherEffects;
+        this.weatherWallpaperLink = weatherWallpaperLink;
+        this.weatherPalette = weatherPalette;
+        this.wallpaperFilter = wallpaperFilter;
     }
 
     /** A known glow_style, or radial (the default) for anything else. */
@@ -583,6 +600,16 @@ final class Config {
         String glassStyle = res.getString(R.string.glass_style);
         boolean singleRow = res.getBoolean(R.bool.single_row);
         boolean dockBandAll = res.getBoolean(R.bool.dock_band_all);
+        boolean weatherThemeLink = res.getBoolean(R.bool.weather_theme_link);
+        boolean weatherEffects = res.getBoolean(R.bool.weather_effects);
+        boolean weatherWallpaperLink = res.getBoolean(R.bool.weather_wallpaper_link);
+        int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
+        String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
+        String excludeHosts = res.getString(R.string.wallpaper_exclude_hosts).trim();
+        String fetchKeywords = res.getString(R.string.wallpaper_fetch_keywords).trim();
+        int minLongEdge = res.getInteger(R.integer.wallpaper_min_long_edge);
+        int minShortEdge = res.getInteger(R.integer.wallpaper_min_short_edge);
+        JSONObject weatherPalette = null;
         boolean applied = false;
 
         File dir = dir(ctx);
@@ -704,7 +731,20 @@ final class Config {
             dockBandAll = bool(json, "dock_band_all", dockBandAll);
             glowStyle = string(json, "glow_style", glowStyle);
             glassStyle = string(json, "glass_style", glassStyle);
+            weatherThemeLink = bool(json, "weather_theme_link", weatherThemeLink);
+            weatherEffects = bool(json, "weather_effects", weatherEffects);
+            weatherWallpaperLink = bool(json, "weather_wallpaper_link", weatherWallpaperLink);
+            fetchLimit = integer(json, "wallpaper_fetch_limit", fetchLimit, 1, 20);
+            allowHosts = joinTerms(json.opt("wallpaper_allow_hosts"), allowHosts);
+            excludeHosts = joinTerms(json.opt("wallpaper_exclude_hosts"), excludeHosts);
+            fetchKeywords = joinTerms(json.opt("wallpaper_fetch_keywords"), fetchKeywords);
+            minLongEdge = integer(json, "wallpaper_min_long_edge", minLongEdge, 320, 3840);
+            minShortEdge = integer(json, "wallpaper_min_short_edge", minShortEdge, 240, 2160);
+            weatherPalette = json.optJSONObject("weather_palette");
         }
+        WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
+                WallpaperFilter.terms(allowHosts), WallpaperFilter.terms(excludeHosts),
+                WallpaperFilter.terms(fetchKeywords), minLongEdge, minShortEdge, null);
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
         // A theme push or reset invalidates choices made on the TV. On first use, remember the
@@ -850,7 +890,8 @@ final class Config {
                 dateBelowClock, vpnPill, locale, powerOnHomeAlways, inputsConnectedOnly,
                 Math.max(0, Math.min(600, openOnStartNetworkWait)), openOnStartOnWake, iconOnlyVpn, clockFormat, backOpensClock, glowSnap,
                 wallpaperVideoEnabled, wallpaperVideoManifest, wallpaperStillsEnabled, wallpaperStillsManifest,
-                dockOnly && dockRow, dockCount, dockShowNames);
+                dockOnly && dockRow, dockCount, dockShowNames,
+                weatherThemeLink, weatherEffects, weatherWallpaperLink, weatherPalette, wallpaperFilter);
     }
 
     /**
@@ -1009,6 +1050,20 @@ final class Config {
 
     private static String string(JSONObject o, String key, String fallback) {
         Object v = o.opt(key);
+        return v instanceof String ? ((String) v).trim() : fallback;
+    }
+
+    /** A filter term list as either a string or a JSON array in a theme's config.json. */
+    private static String joinTerms(Object v, String fallback) {
+        if (v instanceof org.json.JSONArray) {
+            org.json.JSONArray arr = (org.json.JSONArray) v;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < arr.length(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append(arr.optString(i, "").trim());
+            }
+            return sb.toString();
+        }
         return v instanceof String ? ((String) v).trim() : fallback;
     }
 

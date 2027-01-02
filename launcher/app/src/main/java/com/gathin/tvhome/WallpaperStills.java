@@ -39,8 +39,6 @@ final class WallpaperStills {
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     /** Keep at most this many pictures on disk. */
     private static final int MAX_KEEP = 40;
-    /** Same 10 MB cap Wallpaper360 and the PC script use, so a single picture never blows up decode memory. */
-    private static final long MAX_BYTES = 10L * 1024 * 1024;
 
     private WallpaperStills() { }
 
@@ -56,8 +54,22 @@ final class WallpaperStills {
         return d == null ? new ArrayList<>() : WallpaperRotation.images(d);
     }
 
-    /** URLs named by the manifest: the built-in Apple list, an assets file, or empty until a remote one is fetched. */
+    /** Filtered URLs named by the manifest: the built-in Apple list, an assets file, or empty until a remote one is fetched. */
     static List<String> urls(Context ctx, String manifest) {
+        List<WallpaperFilter.Entry> entries = entries(ctx, manifest);
+        return entries.isEmpty() ? Collections.emptyList()
+                : WallpaperFilter.stills(entries, rules(ctx));
+    }
+
+    static WallpaperFilter.Rules rules(Context ctx) {
+        Config cfg = Config.load(ctx);
+        WallpaperFilter.Rules base = cfg.wallpaperFilter;
+        String kw = cfg.weatherWallpaperLink
+                ? WeatherPalette.of(ctx, WeatherPalette.savedCondition(ctx), cfg.weatherPalette).keyword : null;
+        return base.withWeatherKeyword(kw);
+    }
+
+    private static List<WallpaperFilter.Entry> entries(Context ctx, String manifest) {
         if (manifest == null || manifest.isEmpty() || MANIFEST_APPLE.equals(manifest)) {
             return fromAssets(ctx, "apple_stills.json");
         }
@@ -85,22 +97,39 @@ final class WallpaperStills {
     private static void fetchSync(Context ctx, String manifest) {
         File d = dir(ctx);
         if (d == null) return;
-        List<String> list = isRemote(manifest) ? fromUrl(manifest) : urls(ctx, manifest);
-        if (list.isEmpty()) return;
+        List<WallpaperFilter.Entry> entries = isRemote(manifest) ? fromUrl(manifest) : entries(ctx, manifest);
+        if (entries.isEmpty()) return;
+        WallpaperFilter.Rules rules = rules(ctx);
         d.mkdirs();
-        int kept = 0;
+        java.util.Set<String> known = WallpaperFilter.seen(d);
+        // Upgrade from caches created before acquisition filtering: seed the URL ledger from the
+        // pictures already on disk rather than downloading a second copy of the same manifest.
+        if (!new File(d, "fetched_urls.txt").exists()
+                && WallpaperRotation.images(d).size() >= rules.limit) {
+            int have = WallpaperRotation.images(d).size();
+            for (WallpaperFilter.Entry e : entries) {
+                known.add(WallpaperFilter.key(e.url));
+                if (known.size() >= have) break;
+            }
+            WallpaperFilter.persist(d, known);
+        }
+        int added = 0;
         int index = 0;
-        for (String url : list) {
-            if (kept >= MAX_KEEP) break;
+        for (WallpaperFilter.Entry e : entries) {
+            if (added >= rules.limit) break;
+            String url = e.url;
+            String key = WallpaperFilter.key(url);
+            if (!known.add(key)) continue;
             File dest = new File(d, String.format("apple_%02d.jpg", index++));
-            if (dest.exists() && dest.length() > 0) { kept++; continue; }
-            // A picture over the 10 MB cap can never be shown (WallpaperRotation.images filters it
-            // out too), so remember it rather than re-downloading the same bytes on every resume.
-            if (new File(d, dest.getName() + ".skip").exists()) continue;
-            if (download(url, dest)) kept++;
+            while (dest.exists() && dest.length() > 0) {
+                // An existing file from an earlier format of this cache still counts as fetched.
+                dest = new File(d, String.format("apple_%02d.jpg", index++));
+            }
+            if (download(url, dest, rules)) added++;
         }
         trim(d);
-        Log.i(TAG, "Apple still wallpapers on disk: " + WallpaperRotation.images(d).size());
+        Log.i(TAG, "stills filter: " + added + " new / " + entries.size() + " candidates, limit "
+                + rules.limit + ", on disk " + WallpaperRotation.images(d).size());
     }
 
     /** Drop the oldest beyond {@link #MAX_KEEP} so repeated refreshes never fill storage. */
@@ -112,7 +141,7 @@ final class WallpaperStills {
         for (int i = 0; i < byAge.size() - MAX_KEEP; i++) byAge.get(i).delete();
     }
 
-    private static List<String> fromAssets(Context ctx, String name) {
+    private static List<WallpaperFilter.Entry> fromAssets(Context ctx, String name) {
         try (InputStream in = ctx.getAssets().open(name)) {
             return parse(in);
         } catch (Exception e) {
@@ -121,7 +150,7 @@ final class WallpaperStills {
         }
     }
 
-    private static List<String> fromUrl(String manifest) {
+    private static List<WallpaperFilter.Entry> fromUrl(String manifest) {
         HttpURLConnection conn = null;
         try {
             URL u = new URL(manifest);
@@ -140,27 +169,40 @@ final class WallpaperStills {
         }
     }
 
-    private static List<String> parse(InputStream in) throws Exception {
+    private static List<WallpaperFilter.Entry> parse(InputStream in) throws Exception {
         ByteArrayOutputStream bos = new ByteArrayOutputStream();
         byte[] buf = new byte[8192];
         int n;
         while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
         JSONObject root = new JSONObject(new String(bos.toByteArray(), StandardCharsets.UTF_8));
         JSONArray images = root.optJSONArray("images");
-        List<String> urls = new ArrayList<>();
+        List<WallpaperFilter.Entry> list = new ArrayList<>();
         if (images != null) {
             for (int i = 0; i < images.length(); i++) {
-                JSONObject item = images.optJSONObject(i);
-                if (item == null) continue;
-                String url = item.optString("url", "").trim();
-                if (url.isEmpty()) url = item.optString("src", "").trim();
-                if (!url.isEmpty()) urls.add(url);
+                Object item = images.opt(i);
+                if (item instanceof String) {
+                    list.add(new WallpaperFilter.Entry(((String) item).trim(), ""));
+                    continue;
+                }
+                JSONObject o = images.optJSONObject(i);
+                if (o == null) continue;
+                String url = o.optString("url", "").trim();
+                if (url.isEmpty()) url = o.optString("src", "").trim();
+                if (url.isEmpty()) continue;
+                StringBuilder meta = new StringBuilder();
+                String[] keys = {"title", "name", "mood", "category", "weather", "tags", "keywords", "description"};
+                for (String k : keys) {
+                    Object v = o.opt(k);
+                    if (v != null) meta.append(' ').append(v instanceof org.json.JSONArray
+                            ? ((org.json.JSONArray) v).join(" ") : String.valueOf(v));
+                }
+                list.add(new WallpaperFilter.Entry(url, meta.toString()));
             }
         }
-        return urls;
+        return list;
     }
 
-    private static boolean download(String url, File dest) {
+    private static boolean download(String url, File dest, WallpaperFilter.Rules rules) {
         HttpURLConnection conn = null;
         try {
             String https = url.replaceFirst("^http://", "https://");
@@ -172,13 +214,9 @@ final class WallpaperStills {
             conn.setInstanceFollowRedirects(true);
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
             byte[] bytes = readAll(conn.getInputStream());
-            if (bytes.length == 0) return false;
-            if (bytes.length > MAX_BYTES) {
-                // Too big for the rotation's own file-size filter: mark it skipped once and for all.
-                // The .skip marker is not an image, so WallpaperRotation.images ignores it.
-                try {
-                    new File(dest.getParentFile(), dest.getName() + ".skip").createNewFile();
-                } catch (Exception ignored) { }
+            // Reject non-images, tiny/portrait pictures and oversized files before touching disk.
+            if (!WallpaperFilter.imageAccepted(bytes, rules)) {
+                Log.i(TAG, "filtered out " + url + " (" + bytes.length + " bytes)");
                 return false;
             }
             File tmp = new File(dest.getParentFile(), dest.getName() + ".part");

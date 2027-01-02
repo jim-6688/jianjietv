@@ -43,23 +43,33 @@ final class WallpaperVideo {
         void onUrls(List<String> urls);
     }
 
-    /** URLs available right now: the built-in Aerial list, an assets file, or the last remote fetch (empty until fetched). */
+    /** URLs available right now, filtered by the same acquisition rules as a remote fetch. */
     static List<String> urls(Context ctx, String manifest) {
+        return urls(ctx, manifest, WallpaperFilter.Rules.defaults());
+    }
+
+    static List<String> urls(Context ctx, String manifest, WallpaperFilter.Rules rules) {
+        List<String> raw;
         if (manifest == null || manifest.isEmpty() || MANIFEST_AERIAL.equals(manifest)) {
-            return fromAssets(ctx, "aerials.json");
-        }
-        if (manifest.startsWith("http://") || manifest.startsWith("https://")) {
+            raw = fromAssets(ctx, "aerials.json");
+        } else if (manifest.startsWith("http://") || manifest.startsWith("https://")) {
             List<String> cached = cache.get(manifest);
             return cached != null ? cached : Collections.emptyList();
+        } else {
+            raw = fromAssets(ctx, manifest);
         }
-        // Anything else is treated as a manifest file in assets.
-        return fromAssets(ctx, manifest);
+        return WallpaperFilter.videos(raw, rules);
     }
 
     /** Fetch a remote manifest (a JSON {"videos":[{"url":...}]}) off the UI thread, then call back on the UI thread. */
     static void fetchRemote(String manifest, ManifestCallback cb) {
+        fetchRemote(manifest, WallpaperFilter.Rules.defaults(), cb);
+    }
+
+    /** As {@link #fetchRemote(String, ManifestCallback)} with explicit host/keyword/resolution/count rules. */
+    static void fetchRemote(String manifest, WallpaperFilter.Rules rules, ManifestCallback cb) {
         worker.execute(() -> {
-            List<String> result = fromUrl(manifest);
+            List<String> result = WallpaperFilter.videos(fromUrl(manifest), rules);
             if (!result.isEmpty()) cache.put(manifest, result);
             final List<String> out = result;
             new Handler(Looper.getMainLooper()).post(() -> cb.onUrls(out));

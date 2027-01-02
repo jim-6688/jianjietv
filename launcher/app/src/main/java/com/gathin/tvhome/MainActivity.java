@@ -308,6 +308,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String greetingName = "";
     /** Optional time-of-day backdrop (config.xml, sky_intensity); 0 keeps it hidden. */
     private SkyView sky;
+    /** Restrained weather particle/veil layer (weather_effects), paused whenever Home leaves the foreground. */
+    private WeatherEffectsView weatherEffects;
+    /** Last weather condition and the resolved palette for weather-linked theme tokens. */
+    private String lastWeatherCondition;
+    private WeatherPalette.Palette weatherPalette;
     private String vpnApp;
     /** vpn_pill: the VPN shown as its own pill (btnVpn) instead of a badge in the network pill. Off with top_menu. */
     private boolean vpnPill;
@@ -544,6 +549,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             // 网络换了 DHCP 地址或改了连接方式，一分钟内跟着更新；公网 IP 走缓存不会每分钟都请求。
             if (networkInfo != null) NetInfo.bind(MainActivity.this, networkInfo);
             sky.update();
+            if (weatherPalette != null && weatherPalette.night != WeatherPalette.isNight(MainActivity.this)) {
+                applyWeatherTheme(lastWeatherCondition);
+            }
             wallpaperPlayer.update();
             updateFavoriteButton();   // the rotation may have moved on to a different picture
             // Refresh the weather (and its backdrop) every half hour so a change in conditions shows up
@@ -624,6 +632,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         wallpaperPlayer = new WallpaperPlayer(this, root, cfg);
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
+        weatherEffects = findViewById(R.id.weatherEffects);
+        if (!cfg.weatherEffects) weatherEffects.setVisibility(View.GONE);
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -1242,6 +1252,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         restartIdleClock();
         promptsPaused = false;
+        if (weatherEffects != null) weatherEffects.setPaused(false);
         if (grid.getAdapter() == null) grid.setAdapter(adapter);   // dropped by onTrimMemory
         switch (tileRefresh.onResume(packagesChangedSinceRebuild())) {
             case REBUILD:
@@ -1711,6 +1722,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         root.removeCallbacks(showIdleClock);
         endReorder();   // Home or another app while reordering keeps the order so far
+        if (weatherEffects != null) weatherEffects.setPaused(true);
         wallpaperPlayer.stop();
         stopAmbientAnimation();
         hero.animate().cancel();
@@ -1988,7 +2000,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (snap == null) return;
             runOnUiThread(() -> {
                 // Drive the weather wallpaper: same palette, tinted by today's condition, day/night by clock.
-                if (sky != null) sky.setWeather(snap.condition);
+                lastWeatherCondition = snap.condition;
+                WeatherPalette.saveCondition(MainActivity.this, snap.condition);
+                applyWeatherTheme(snap.condition);
                 // 图标和温度用彩色：图标按天气上色，温度按冷热上色。
                 if (homeWeatherGlyph != null) {
                     homeWeatherGlyph.setText(snap.glyph);
@@ -2040,6 +2054,41 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 }
             });
         }).start();
+    }
+
+    /**
+     * Weather-linked theme tokens. When the link is off (or no condition has arrived yet) every
+     * visual keeps its exact previous configuration, so existing themes are unaffected.
+     */
+    private void applyWeatherTheme(String condition) {
+        if (cfg == null) return;
+        weatherPalette = cfg.weatherThemeLink
+                ? WeatherPalette.of(this, condition, cfg.weatherPalette) : null;
+        if (weatherEffects != null) {
+            weatherEffects.setPalette(cfg.weatherThemeLink && cfg.weatherEffects
+                    ? weatherPalette : null, cfg.reducedMotion, cfg.animations);
+        }
+        if (sky != null) {
+            sky.setWeather(condition);
+            sky.setIntensity(weatherPalette == null
+                    ? cfg.skyIntensity : Math.max(cfg.skyIntensity, weatherPalette.skyIntensity));
+        }
+        if (glass != null && !festive) {
+            int accent = weatherGlassAccent();
+            glass.setAccent(accent, accent == 0 ? 0x40 : 0x50);
+        }
+    }
+
+    /** A calm weather tint for the focus highlight; 0 keeps the built-in gold glass. */
+    private int weatherGlassAccent() {
+        if (!cfg.weatherThemeLink || weatherPalette == null) return 0;
+        return WeatherPalette.blend(0xFFD166, weatherPalette.glowRgb, 0.55f);
+    }
+
+    /** Mix a little of today's weather colour into the focused app's ambient glow. */
+    private int weatherTinted(int color) {
+        if (!cfg.weatherThemeLink || weatherPalette == null) return color;
+        return WeatherPalette.blend(color, weatherPalette.glowRgb, 0.20f);
     }
 
     /**
@@ -2449,7 +2498,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         drop();
         reordering = false;
         adapter.setReordering(false);
-        glass.setAccent(festive ? festival.accentColor() : 0);
+        int restoreAccent = festive ? festival.accentColor() : weatherGlassAccent();
+        glass.setAccent(restoreAccent, restoreAccent == 0 ? 0x40 : 0x50);
         btnReorder.setActivated(false);
         List<String> keys = adapter.movableKeys();
         List<String> before = orderAtStart;
@@ -2720,7 +2770,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     private void showHero(int position, float dockTopInRoot) {
         String label = adapter.labelAt(position);
-        int color = adapter.ambientColorAt(position);
+        int color = weatherTinted(adapter.ambientColorAt(position));
         float y = dockTopInRoot - 14 * density - 26 * density - hero.getHeight();
         boolean changed = !label.contentEquals(heroName.getText());
         if (cinematic && heroArtAlpha > 0f) showHeroArt(position);
@@ -2982,7 +3032,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         ambient.animate().alpha(1f).setDuration(180).start();
         ambientAnimator = ValueAnimator.ofObject(new ArgbEvaluator(), ambientColor, color);
-        ambientAnimator.setDuration(360);
+        // Ease-out rather than linear: the glow settles into the next app's colour instead of sliding uniformly.
+        ambientAnimator.setInterpolator(new android.view.animation.DecelerateInterpolator(1.6f));
+        ambientAnimator.setDuration(420);
         ambientAnimator.addUpdateListener(animation -> setAmbient((int) animation.getAnimatedValue()));
         ambientAnimator.start();
     }
@@ -2999,7 +3051,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * name above the dock does not show (every grid tile has its name underneath).
      */
     private void showGlowOnly(int position) {
-        int color = adapter.ambientColorAt(position);
+        int color = weatherTinted(adapter.ambientColorAt(position));
         stopAmbientAnimation();
         hero.animate().cancel();
         ambient.animate().cancel();

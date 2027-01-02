@@ -47,14 +47,22 @@ public class GlassView extends View {
 
     /** Tints the rim and the outer glow; 0 restores the default gold glass. */
     void setAccent(int argb) {
+        setAccent(argb, argb == 0 ? 0x40 : 0x70);
+    }
+
+    /**
+     * As {@link #setAccent(int)} with an explicit outer-glow alpha. A weather tint uses a softer
+     * alpha (0x50) than an app's own colour so the highlight never turns into a painted slab.
+     */
+    void setAccent(int argb, int alpha) {
         if (argb == 0) {
             glowRgb = DEFAULT_GLOW_RGB;
-            glowAlpha = 0x40;
+            glowAlpha = alpha > 0 ? alpha : 0x40;
             // 金色描边向白提亮一档，边缘仍是玻璃感而不是涂漆。
             rim.setColor(0xE6FFF3CE);
         } else {
             glowRgb = argb & 0xFFFFFF;
-            glowAlpha = 0x70;
+            glowAlpha = Math.max(0x20, Math.min(0x90, alpha));
             // The rim is the accent lifted towards white, so the edge still reads as glass, not paint.
             int r = (((glowRgb >> 16) & 0xFF) + 255 * 2) / 3, g = (((glowRgb >> 8) & 0xFF) + 255 * 2) / 3,
                     b = ((glowRgb & 0xFF) + 255 * 2) / 3;

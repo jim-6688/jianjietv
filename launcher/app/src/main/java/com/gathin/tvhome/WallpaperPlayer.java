@@ -127,7 +127,7 @@ final class WallpaperPlayer {
             } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
                 // Remote manifest: no URLs cached yet. Fetch off the UI thread; build the layer when they arrive.
                 videoPending = true;
-                WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, urls -> {
+                WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                     if (videoView == null && !urls.isEmpty()) setupVideoLayer(context, urls);
                 });
             }
@@ -211,7 +211,7 @@ final class WallpaperPlayer {
                 if (!list.isEmpty()) {
                     bringUpVideo(context, list);
                 } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
-                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, urls -> {
+                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                         if (!urls.isEmpty() && videoView == null && !closed) bringUpVideo(context, urls);
                     });
                 }
@@ -226,7 +226,7 @@ final class WallpaperPlayer {
                     if (active && player != null) player.play();
                 } else if (WallpaperVideo.isRemote(config.wallpaperVideoManifest)) {
                     // 远程 manifest 还没缓存：拉到片源再换，别一直停在旧片上。
-                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, urls -> {
+                    WallpaperVideo.fetchRemote(config.wallpaperVideoManifest, config.wallpaperFilter, urls -> {
                         if (!urls.isEmpty() && videoView != null && !closed) {
                             videoUrls = urls;
                             playOne();
@@ -271,7 +271,7 @@ final class WallpaperPlayer {
     private List<String> videoSources(Context context, Config config) {
         String pinned = WallpaperFavorites.selectedVideo(context);
         if (!pinned.isEmpty()) return Collections.singletonList(pinned);
-        return WallpaperVideo.urls(context, config.wallpaperVideoManifest);
+        return WallpaperVideo.urls(context, config.wallpaperVideoManifest, config.wallpaperFilter);
     }
 
     /** 建立视频层并进入视频模式：视频层叠在静态图之上，首帧就绪后由回调撤掉静态图，全程无空窗。 */

@@ -42,8 +42,6 @@ final class Wallpaper360 {
     private static final long STALE_MS = 6L * 60 * 60 * 1000;
     /** Upper bound on pictures kept on disk; the oldest are dropped once a manual refresh goes past it. */
     private static final int MAX_KEPT = 60;
-    /** Same 10 MB cap the PC script and sync.sh use, so a single picture never blows up decode memory. */
-    private static final long MAX_BYTES = 10L * 1024 * 1024;
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
     private static final Random random = new Random();
 
@@ -102,13 +100,14 @@ final class Wallpaper360 {
             List<String> urls = pageUrls(cid, start, count);
             if (urls.isEmpty()) return;
             d.mkdirs();
+            WallpaperFilter.Rules rules = Config.load(ctx).wallpaperFilter;
             long stamp = System.currentTimeMillis();
             int added = 0;
             for (String url : urls) {
-                if (added >= 12) break;
+                if (added >= Math.min(12, rules.limit)) break;
                 // 文件名带时间戳，和已有图不重名，保证这一批真的是新的。
                 File dest = new File(d, String.format("360_%d_%d_%d.jpg", start, stamp % 100000, added));
-                if (download(url, dest)) added++;
+                if (download(url, dest, rules)) added++;
             }
             trim(d);
             Log.i(TAG, "360 manual refresh added " + added + ", on disk "
@@ -161,12 +160,14 @@ final class Wallpaper360 {
             List<String> urls = pageUrls(cid, start, count);
             if (urls.isEmpty()) return;
             d.mkdirs();
+            WallpaperFilter.Rules rules = Config.load(ctx).wallpaperFilter;
+            int cap = Math.min(MIN + 10, have.size() + rules.limit);
             int kept = have.size();
             for (String url : urls) {
-                if (kept >= MIN + 10) break;   // a little headroom so the rotation is not all new at once
+                if (kept >= cap) break;   // never fetch more than the configured batch of new pictures
                 File dest = new File(d, String.format("360_%d_%d.jpg", start, kept));
                 if (dest.exists() && dest.length() > 0) { kept++; continue; }
-                if (download(url, dest)) kept++;
+                if (download(url, dest, rules)) kept++;
             }
             Log.i(TAG, "360 wallpapers on disk: " + WallpaperRotation.images(d).size());
         } catch (Exception e) {
@@ -265,7 +266,7 @@ final class Wallpaper360 {
         }
     }
 
-    private static boolean download(String url, File dest) {
+    private static boolean download(String url, File dest, WallpaperFilter.Rules rules) {
         HttpURLConnection conn = null;
         try {
             String https = url.replaceFirst("^http://", "https://");
@@ -278,7 +279,7 @@ final class Wallpaper360 {
             conn.setInstanceFollowRedirects(true);
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
             byte[] bytes = readAll(conn.getInputStream());
-            if (bytes.length == 0 || bytes.length > MAX_BYTES) return false;
+            if (!WallpaperFilter.imageAccepted(bytes, rules)) return false;
             File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
             try (FileOutputStream out = new FileOutputStream(tmp)) {
                 out.write(bytes);

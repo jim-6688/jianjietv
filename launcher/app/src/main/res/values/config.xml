@@ -415,6 +415,23 @@
          group falls back to the whole collection; empty rotates through every picture. A theme can set
          "wallpaper_moods" as an object. -->
     <string name="wallpaper_moods" translatable="false"></string>
+    <!-- Network wallpaper acquisition filter: never pull an entire remote directory. Only direct
+         landscape JPEG/PNG/WebP (or video) files from allowed hosts, matching keywords and weather
+         category, at least min long x min short pixels, capped at fetch_limit new files per fetch.
+         A theme can override each key in config.json; hosts and keywords accept a string or a list. -->
+    <integer name="wallpaper_fetch_limit">6</integer>
+    <string name="wallpaper_allow_hosts" translatable="false"></string>
+    <string name="wallpaper_exclude_hosts" translatable="false"></string>
+    <string name="wallpaper_fetch_keywords" translatable="false"></string>
+    <integer name="wallpaper_min_long_edge">1280</integer>
+    <integer name="wallpaper_min_short_edge">720</integer>
+    <!-- Weather-linked theme: sky photograph opacity, focus/ambient glow tint and a restrained
+         particle layer follow the live weather and day/night from HomeWeather. A theme's
+         "weather_palette" can override any condition's tokens; weather_wallpaper_link prefers
+         wallpapers tagged for today's category when fetching from a tagged remote manifest. -->
+    <bool name="weather_theme_link">true</bool>
+    <bool name="weather_effects">true</bool>
+    <bool name="weather_wallpaper_link">true</bool>
     <!-- Hold OK on a tile opens a small menu: Move (picks the tile up for reordering), Remove from Home (only with
          app_library) and App info. On by default since 3.3; false keeps the old behaviour: holding OK opens the app's
          App info page. A theme's config.json can set "tile_menu" either way. -->

@@ -76,14 +76,7 @@ public class SkyView extends View {
     }
 
     private static int kindOf(@Nullable String condition) {
-        if (condition == null || condition.isEmpty()) return W_CLEAR;
-        if (condition.contains("雷")) return W_THUNDER;
-        if (condition.contains("雪") || condition.contains("冰")) return W_SNOW;
-        if (condition.contains("雨")) return W_RAIN;
-        if (condition.contains("雾") || condition.contains("霾") || condition.contains("沙") || condition.contains("尘")) return W_FOG;
-        if (condition.contains("阴")) return W_OVERCAST;
-        if (condition.contains("多云") || condition.contains("少云")) return W_CLOUDY;
-        return W_CLEAR; // 晴 and anything unrecognised
+        return WeatherPalette.kindOf(condition);
     }
 
     /** Today's sunrise and sunset at the configured place, or null without one (fixed reference day). */

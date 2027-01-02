@@ -12,6 +12,16 @@
         android:layout_height="match_parent"
         android:importantForAccessibility="no" />
 
+    <!-- Subtle weather particle/veil layer (weather_effects), never focusable or clickable. -->
+    <com.gathin.tvhome.WeatherEffectsView
+        android:id="@+id/weatherEffects"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:focusable="false"
+        android:clickable="false"
+        android:importantForAccessibility="no"
+        android:visibility="gone" />
+
     <!-- Cinematic top shelf (cinematic_home): the focused dock app's artwork, a few pixels across and
          stretched over the screen, which softens it like a blur without the cost of one. Hidden otherwise. -->
     <ImageView
