@@ -1,7 +1,7 @@
 {
-  "version_name": "4.8.1",
-  "version_code": 30,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8.1-release.apk",
-  "sha256": "58b8744d8749787c46e0dc373916cd304aedb824c7d58088334ad257da305f16",
-  "notes": "应用卡片增加柔和多层落影，随聚焦放大抬起同步扩散加深，体现立体感"
+  "version_name": "4.8.2",
+  "version_code": 31,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8.2-release.apk",
+  "sha256": "55381092b2d76f898c48e636fcf3eeb8ff876d667ba76312fa2070ded53e6687",
+  "notes": "界面字体换为思源黑体 Noto Sans SC 可变字重子集，中英一体、统一四档字重"
 }

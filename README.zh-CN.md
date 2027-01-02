@@ -53,7 +53,7 @@
 2. **按需停用**厂商遥测、广告服务、推荐内容和不需要的预装应用，使用的是 `pm disable-user`。
 3. **安装简洁桌面**，并将其设为默认 HOME。
 
-不想搭建编译环境：本仓库 `releases/` 目录附带可直接安装的 APK（[`tvhome-4.8.1-release.apk`](releases/tvhome-4.8.1-release.apk)），`adb install releases/tvhome-4.8.1-release.apk` 即可；同目录的影视应用与开机守护 APK 安装方式相同。
+不想搭建编译环境：本仓库 `releases/` 目录附带可直接安装的 APK（[`tvhome-4.8.2-release.apk`](releases/tvhome-4.8.2-release.apk)），`adb install releases/tvhome-4.8.2-release.apk` 即可；同目录的影视应用与开机守护 APK 安装方式相同。
 
 各品牌需要保留的系统组件不同。[操作提示词](PROMPT.md)会引导编程助手先检查实际设备，再确认你使用哪些应用和功能。
 
@@ -337,4 +337,4 @@ TV_HOST=192.168.1.50 tools/restore.sh "examples/你的机型/debloat.txt" com.go
 
 ## 许可证
 
-项目采用 [MIT 许可证](LICENSE)。Outfit 字体采用 [SIL Open Font License](launcher/FONT-LICENSE-OFL.txt)。
+项目采用 [MIT 许可证](LICENSE)。Outfit 字体采用 [SIL Open Font License](launcher/FONT-LICENSE-OFL.txt)；桌面内置的中英一体思源黑体（Noto Sans SC 可变字重子集）同样采用 [SIL Open Font License](launcher/app/src/main/assets/OFL-NotoSansSC.txt)。

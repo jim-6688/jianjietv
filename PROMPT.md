@@ -32,7 +32,7 @@ and `ipconfig /flushdns`. The interface alias is the name `Get-NetAdapter` shows
 usually "以太网" on a Chinese Windows). Do not change the DNS without asking, and tell me how to undo
 it afterwards: `Set-DnsClientServerAddress -InterfaceAlias "WLAN" -ResetServerAddresses`.
 
-This fork's repo also ships three ready-to-install APKs under `releases/`: `tvhome-4.8.1-release.apk`
+This fork's repo also ships three ready-to-install APKs under `releases/`: `tvhome-4.8.2-release.apk`
 (com.gathin.tvhome, the launcher), `fongmi-tv-5.8.7.apk` (com.fongmi.android.tv, the video app that
 Down from the last Home row opens) and `tvhome-hijack-1.0.apk` (com.jim.tvhomehijack, the boot guard).
 They live in the same repo you cloned above (https://github.com/jim-6688/jianjietv.git), so `releases/`
