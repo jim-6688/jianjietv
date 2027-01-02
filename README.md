@@ -73,7 +73,7 @@ before touching anything you might use.
 |---|---|
 | **A computer** | Use the prompt with a coding assistant: the three steps below. |
 | **A computer, no coding assistant** | Run the three steps yourself: the commands are in [Doing it by hand](#doing-it-by-hand). |
-| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-4.8.2-release.apk`](releases/tvhome-4.8.2-release.apk), `adb install releases/tvhome-4.8.2-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
+| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-4.9-release.apk`](releases/tvhome-4.9-release.apk), `adb install releases/tvhome-4.9-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
 | **Only an Android phone** | Use the community-built [Clean Your TV app](https://cleanyour.tv/app) by [@udhaykumarbala](https://github.com/udhaykumarbala): connect, analyse, clean, in about five minutes. No laptop, no coding agent. |
 
 The three steps below are written for a coding assistant: the computer needs to be on the same Wi-Fi as
@@ -216,7 +216,7 @@ tools/theme.sh themes/aurora                                 # push a theme; --r
 | [`tools/flamechart.py`](tools/flamechart.py) | Draws a before/after flame chart from those traces, for a pull request: one lane per thread on a shared time scale, the work a change targets in magenta with its total. Optional, like the trace tools. [Guide](tools/flamechart.md). |
 | [`tools/screendiff.py`](tools/screendiff.py) | Compares a before and an after screenshot pixel by pixel, leaving out the clock or anything you mask, and writes the pair with your Wi-Fi name blurred. Optional, like the trace tools. [Guide](tools/screendiff.md). |
 | [`tools/race_calendar.py`](tools/race_calendar.py) | Writes this season's F1 calendar into a theme for race-weekend mode, from the free Jolpica API. |
-| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Builds a shrunk release (about 2.3 MB, the video-wallpaper codec included), installs it, switches Home, and rolls back if Home does not land on it. |
+| [`launcher/build-and-install.sh`](launcher/build-and-install.sh) | Builds the release APK (full Noto Sans SC variable font and video-wallpaper codec included), installs it, switches Home, and rolls back if Home does not land on it. |
 | [`tools/guard.py`](tools/guard.py) | Re-applies a debloat list after an OTA or a factory-style reset re-enables packages; inherits the core-package and Home guards from `disable.sh`. [Guide](docs/devices/zh-cn-domestic-android-tv.md). |
 | [`tools/make_brand_assets.py`](tools/make_brand_assets.py) | Draws the launcher icons, the Android TV banner and the README hero from one palette (needs Pillow). |
 | [`tools/weather_city.py`](tools/weather_city.py) | Offline lookup of a 中国天气网 city id from `tools/city_codes.json`, for the photo screensaver. |
@@ -282,7 +282,7 @@ debloat list. What the audit cannot do is prove intent: [docs/privacy.md](docs/p
 
 ## The launcher
 
-A small native home screen for Android TV: **about 2.3 MB**, plain Java, built for TVs with 1 GB of RAM.
+A native home screen for Android TV: **plain Java, built for TVs with 1 GB of RAM**, shipping a full variable CJK typeface and streaming video wallpapers without cutting features for APK size.
 Photo wallpaper, video wallpaper and the poster wall are optional and off unless configured. The **TV**
 needs Android 8.0 (API 26) or newer, the `minSdk` in [`launcher/app/build.gradle`](launcher/app/build.gradle);
 what is left on an older set is in [Troubleshooting](docs/TROUBLESHOOTING.md).
@@ -527,5 +527,5 @@ The people whose work is in this repo:
 ## Licence
 
 MIT, see [`LICENSE`](LICENSE). The Outfit typeface is under the SIL Open Font License, see
-`launcher/FONT-LICENSE-OFL.txt`. The bundled Noto Sans SC subset (variable weight, for the launcher UI)
+`launcher/FONT-LICENSE-OFL.txt`. The bundled full Noto Sans SC variable font (for the launcher UI)
 is under the SIL Open Font License, see `launcher/app/src/main/assets/OFL-NotoSansSC.txt`.

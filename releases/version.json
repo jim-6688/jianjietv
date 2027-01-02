@@ -1,7 +1,7 @@
 {
-  "version_name": "4.8.2",
-  "version_code": 31,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8.2-release.apk",
-  "sha256": "55381092b2d76f898c48e636fcf3eeb8ff876d667ba76312fa2070ded53e6687",
-  "notes": "界面字体换为思源黑体 Noto Sans SC 可变字重子集，中英一体、统一四档字重"
+  "version_name": "4.9",
+  "version_code": 32,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.9-release.apk",
+  "sha256": "4eeb1ecc066b7723dd11d664c13909000ba4d45c705db7c05513d64978608377",
+  "notes": "CI 体积门禁放宽至 32 MiB，功能不再受安装包大小束缚；内置完整思源黑体 Noto Sans SC 可变字重（31,036 字形），取消按界面用字裁剪"
 }

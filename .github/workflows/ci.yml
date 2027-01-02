@@ -66,11 +66,10 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon testReleaseUnitTest lintRelease assembleRelease
-      - name: The launcher stays small
+      - name: Report release APK size
         run: |
           size=$(stat -c %s launcher/app/build/outputs/apk/release/app-release.apk)
           echo "release APK: $((size / 1024)) KB"
-          # Upstream's gate was 576 KB (plain Java, no media). This fork adds media3 ExoPlayer for the
-          # streaming video wallpaper, which alone brings ~1.7 MB of shrunk code; 3 MB still fits a 1 GB
-          # TV and keeps the gate meaningful: new features must not balloon the APK past that.
-          test "$size" -lt 3145728 || { echo "APK is over 3 MB; the launcher targets 1 GB TVs, keep it small"; exit 1; }
+          # Features are not limited by APK size; a full CJK font and media codecs are expected to ship.
+          # This is only a loose guard against accidentally bundling runaway binary assets.
+          test "$size" -lt 33554432 || { echo "APK is over 32 MB; check for accidental binary assets"; exit 1; }

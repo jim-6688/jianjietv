@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 界面字体统一走 Noto Sans SC 可变字重子集（中英一体、电视远看清晰；按界面字符集子集化，
-     许可见 assets/OFL-NotoSansSC.txt）。仍经字符串间接引用，便于语言包按字形覆盖切换系统字体：
-     越南语附加符号不在子集内，values-vi 继续指向系统 sans-serif（#833）。 -->
+<!-- 界面字体统一走完整 Noto Sans SC 可变字重（31,036 字形，wght 100–900，中英一体、不按界面用字裁剪，
+     许可见 assets/OFL-NotoSansSC.txt）。仍经字符串间接引用，便于语言包按字形覆盖切换系统字体；
+     values-vi 沿用系统 sans-serif 保持越南语字形一致（#833）。 -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="ReferenceType">
     <string name="font_body" translatable="false">@font/noto_sc_regular</string>
     <string name="font_regular" translatable="false">@font/noto_sc_regular</string>

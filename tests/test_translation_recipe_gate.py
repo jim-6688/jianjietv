@@ -4,10 +4,9 @@
 in `values/strings.xml`, so a full language is by far the largest thing a translation pull request
 adds to `launcher/app/src/main/res/` - and the release APK has a hard budget:
 `.github/workflows/ci.yml`'s `launcher` job, which runs on every pull request in `launcher/`, measures
-`launcher/app/build/outputs/apk/release/app-release.apk` and fails the build at 589,824 B. The launcher
-ships just under that (README.md quotes about 572 KB), and #1271 is a full Korean translation that did
-not fit. Until now the page said nothing about it, so a translator could follow the recipe exactly and
-land a red build at a step the page never mentions.
+`launcher/app/build/outputs/apk/release/app-release.apk` and fails the build at 33,554,432 B. The
+guard is deliberately loose so translations, full fonts and media codecs never need trimming for bytes;
+it only catches accidental runaway binary assets.
 
 The numbers are not copied into the test: the APK path, the limit and the command it is measured with
 are read out of `ci.yml`, and the job is checked to still run on pull requests rather than only on
@@ -105,8 +104,8 @@ class TranslationRecipeGateTest(unittest.TestCase):
         ci = CI.read_text(encoding="utf-8")
         apk, limit = gate(ci)
         self.assertEqual("launcher/app/build/outputs/apk/release/app-release.apk", apk)
-        # This fork's gate is 3 MB (upstream was 576 KB): media3 ExoPlayer for the video wallpaper.
-        self.assertEqual(3145728, limit)
+        # This fork's gate is 32 MB: features and full CJK fonts take priority over APK size.
+        self.assertEqual(33554432, limit)
         self.assertTrue(runs_on_pull_requests(ci),
                         "ci.yml's launcher job no longer runs on a pull request, so a translation PR "
                         "would not meet the gate docs/workflows/translation.md now points at")

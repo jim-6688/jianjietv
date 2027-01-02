@@ -7,8 +7,8 @@ import android.util.TypedValue;
 
 /**
  * The typeface behind one of the font_* strings in res/values/fonts.xml, for views built in code. The string
- * points at a bundled font (Noto Sans SC variable subset), or, in locales it can't draw (values-vi), names
- * a system family (#833).
+ * points at the bundled full Noto Sans SC variable font, or, in locales that keep a system family
+ * (values-vi), names one (#833).
  */
 final class UiFont {
     private UiFont() {}
