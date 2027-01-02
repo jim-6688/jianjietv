@@ -975,6 +975,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (btnFilmHub != null) btnFilmHub.setOnClickListener(v -> {
             if (homeTabs != null) homeTabs.select(1, true);
         });
+        // 顶栏「播放历史」：直达领先影视观看记录，不再占用横向菜单位。
+        final View btnHistory = findViewById(R.id.btnHistory);
+        if (btnHistory != null) btnHistory.setOnClickListener(v -> {
+            if (homeTabs != null) homeTabs.openHistory();
+        });
         addTopBarApps(cfg.topBarApps, cfg.launchActions);
         iconOnlyButtons = cfg.iconOnlyButtons;
         topMenu = cfg.topMenu;
@@ -1004,6 +1009,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (cfg.wifiLabelWidth > 0) btnWifi.setMaxWidth(Math.round(cfg.wifiLabelWidth * density));
             else makeIconOnly(btnWifi);
             makeIconOnly((TextView) btnSettings);
+            if (btnHistory != null) makeIconOnly((TextView) btnHistory);
         }
         if (cfg.iconOnlyInputs) makeIconOnly((TextView) btnInputs);
         iconOnlyVpn = vpnPill && cfg.iconOnlyVpn;
@@ -1042,10 +1048,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         if (btnFilmHub != null) btnFilmHub.setOnKeyListener(pillKeys);
+        if (btnHistory != null) btnHistory.setOnKeyListener(pillKeys);
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
             List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
             if (btnFilmHub != null) pills.add(btnFilmHub);
+            if (btnHistory != null) pills.add(btnHistory);
             pills.addAll(topAppButtons);
             for (View button : pills) {
                 button.setOnFocusChangeListener((view, focused) -> view.animate()

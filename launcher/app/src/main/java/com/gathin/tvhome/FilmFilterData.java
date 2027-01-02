@@ -47,8 +47,7 @@ final class FilmFilterData {
             {"movie_top250", "movie_showing", "tv_variety_show"},                     // 音乐
             {"tv_animation"},                                                         // 儿童
             {"tv_documentary"},                                                       // 纪录片
-            {},                                                                       // 播放历史（来自领先影视观看记录）
-            {}                                                                        // 综合搜索
+            {}                                                                        // 综合搜索（播放历史已移到顶栏，不走候选池）
     };
 
     /** 与 HomeTabs.LABELS 对齐；只列有真实区分度的筛选维度。 */
@@ -61,7 +60,6 @@ final class FilmFilterData {
             {},
             {"动画题材", "地区", "评分档"},
             {"纪录题材", "地区", "评分档"},
-            {},                                                                       // 播放历史
             {}
     };
 
@@ -75,7 +73,6 @@ final class FilmFilterData {
             {},
             {DIM_GENRE, DIM_REGION, DIM_RATING},
             {DIM_GENRE, DIM_REGION, DIM_RATING},
-            {},                                                                       // 播放历史
             {}
     };
 

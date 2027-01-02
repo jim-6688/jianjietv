@@ -440,6 +440,14 @@
                     android:drawableStart="@drawable/ic_film_pill"
                     android:nextFocusDown="@+id/grid" />
 
+                <!-- 播放历史：从横向菜单移到顶栏，直达领先影视的观看记录。 -->
+                <TextView
+                    android:id="@+id/btnHistory"
+                    style="@style/TopButtonLarge"
+                    android:text="@string/playback_history"
+                    android:drawableStart="@drawable/ic_history_pill"
+                    android:nextFocusDown="@+id/grid" />
+
                 <TextView
                     android:id="@+id/btnInputs"
                     style="@style/TopButtonLarge"

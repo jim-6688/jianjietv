@@ -53,10 +53,11 @@ final class HomeTabs {
         void setWallpaperActive(boolean active);
     }
 
-    private static final String[] LABELS = {"当前桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "播放历史", "综合搜索"};
-    private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🕘", "🔍"};
+    private static final String[] LABELS = {"当前桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "综合搜索"};
+    private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🔍"};
     private static final int LIVE_TAB = 1;
-    private static final int HISTORY_TAB = 8;
+    /** 播放历史不在横向菜单里，由顶栏「播放历史」按钮进入；编号排在菜单之后，与筛选数组的 9 项对齐。 */
+    private static final int HISTORY_VIEW = LABELS.length;
     // 颜色与字阶统一走 TvType（全局字体规划）：金色选中、白/85%/60% 三档层级。
     private static final int COLOR_SELECTED_TEXT = TvType.ACCENT;
     private static final int COLOR_PLAIN_TEXT = TvType.PRIMARY;
@@ -315,7 +316,10 @@ final class HomeTabs {
         tab.setGravity(Gravity.CENTER);
         tab.setFocusable(true);
         tab.setClickable(true);
-        tab.setLayoutParams(new LinearLayout.LayoutParams(0, px(64), 1f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, px(64), 1f);
+        lp.leftMargin = px(6);
+        lp.rightMargin = px(6);
+        tab.setLayoutParams(lp);
         return tab;
     }
 
@@ -328,13 +332,23 @@ final class HomeTabs {
             tab.setOnFocusChangeListener((v, focused) -> paintMenu());
             tabs[i] = tab;
             menu.addView(tab);
+            if (i < LABELS.length - 1) {
+                // 菜单项之间的竖向分割线：独立 View，不占 TextView 索引，左右键仍按 tabs[] 走。
+                View divider = new View(activity);
+                divider.setBackgroundColor(0x40FFFFFF);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(px(1), px(28));
+                lp.gravity = Gravity.CENTER_VERTICAL;
+                divider.setLayoutParams(lp);
+                menu.addView(divider);
+            }
         }
     }
 
     private void fitMenuFonts() {
         // 整行统一字号：按最宽标签的适配结果定一行的大小，避免「纪录片/综合搜索」比两字 Tab 小一圈。
         int screenW = activity.getResources().getDisplayMetrics().widthPixels;
-        int pad = menu.getPaddingStart() + menu.getPaddingEnd();
+        int pad = menu.getPaddingStart() + menu.getPaddingEnd() + LABELS.length * px(12)
+                + (LABELS.length - 1) * px(1);
         int slot = (screenW - pad) / Math.max(1, LABELS.length);
         int target = px(MENU_FONT_PX);
         android.text.TextPaint paint = new android.text.TextPaint(android.graphics.Paint.ANTI_ALIAS_FLAG);
@@ -369,10 +383,12 @@ final class HomeTabs {
         fitMenuFonts();
     }
 
+    /** 菜单项形状：圆角描边块，常态淡底、选中金框、聚焦金底。 */
     private GradientDrawable menuBg(boolean active, boolean focused) {
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(px(8));
-        int base = active ? TvType.ACCENT_WASH : 0x00FFFFFF;
+        bg.setCornerRadius(px(12));
+        bg.setStroke(px(1), focused ? COLOR_FOCUS_BG : active ? 0x66FFD166 : 0x33FFFFFF);
+        int base = active ? TvType.ACCENT_WASH : 0x14FFFFFF;
         bg.setColor(focused ? COLOR_FOCUS_BG : base);
         return bg;
     }
@@ -553,7 +569,8 @@ final class HomeTabs {
 
     private int filterDimIndex() {
         View f = activity.getCurrentFocus();
-        for (int i = 0; i < FilmFilterData.DIM_LABELS[selected].length; i++) {
+        int dims = selected < FilmFilterData.DIM_LABELS.length ? FilmFilterData.DIM_LABELS[selected].length : 0;
+        for (int i = 0; i < dims; i++) {
             if (dimTabs[i] == f) return i;
         }
         return filterDim;
@@ -561,6 +578,17 @@ final class HomeTabs {
 
     int selected() {
         return selected;
+    }
+
+    /** 顶栏「播放历史」入口：历史视图没有对应菜单项，由顶栏按钮直接打开。 */
+    void openHistory() {
+        select(HISTORY_VIEW, true);
+    }
+
+    /** 聚焦当前选中菜单项；历史视图不在菜单内，改为聚焦历史网格。 */
+    private void focusSelectedTab() {
+        if (selected >= 0 && selected < tabs.length) tabs[selected].requestFocus();
+        else focusHistoryGrid();
     }
 
     /** 影视操作页「综合搜索」返回：切到综合搜索 Tab 并聚焦输入框。 */
@@ -583,7 +611,7 @@ final class HomeTabs {
     void select(int index, boolean focusMenu) {
         if (filterOpen) closeFilter(false);
         boolean wasDesktop = selected == 0;
-        selected = Math.max(0, Math.min(index, LABELS.length - 1));
+        selected = Math.max(0, Math.min(index, HISTORY_VIEW));
         activeFilters.clear();
         filterDim = 0;
         boolean desktop = selected == 0;
@@ -614,7 +642,7 @@ final class HomeTabs {
             historyGrid.setVisibility(View.GONE);
             tabEmpty.setText("没有符合条件的影片，请调整筛选");
             tabPanel.setAlpha(1f);
-            if (focusMenu) tabs[selected].requestFocus();
+            if (focusMenu) focusSelectedTab();
             return;
         }
         // 从桌面进入内容区时给一个轻微淡入，左右切 Tab 不重播，节奏更从容。
@@ -635,10 +663,10 @@ final class HomeTabs {
             tabEmpty.setVisibility(View.GONE);
             searchBox.setVisibility(View.VISIBLE);
             setBackground(null);
-            if (focusMenu) tabs[selected].requestFocus();
+            if (focusMenu) focusSelectedTab();
             return;
         }
-        if (selected == HISTORY_TAB) {
+        if (selected == HISTORY_VIEW) {
             loadToken++;
             filterBarScroll.setVisibility(View.GONE);
             wall.setVisibility(View.GONE);
@@ -647,7 +675,6 @@ final class HomeTabs {
             historyGrid.setVisibility(View.VISIBLE);
             setBackground(null);
             loadHistory(focusMenu);
-            if (focusMenu) tabs[selected].requestFocus();
             return;
         }
         if (selected == LIVE_TAB) {
@@ -659,7 +686,7 @@ final class HomeTabs {
             liveGrid.setVisibility(View.VISIBLE);
             setBackground(null);
             loadLiveChannels(false, focusMenu);
-            if (focusMenu) tabs[selected].requestFocus();
+            if (focusMenu) focusSelectedTab();
             return;
         }
         wall.setVisibility(View.VISIBLE);
@@ -710,7 +737,7 @@ final class HomeTabs {
                 if (result.isEmpty()) {
                     tabEmpty.setText("未获取到直播频道，请先在「添加源」里选择直播源");
                 }
-                if (focusMenu) menu.post(() -> tabs[selected].requestFocus());
+                if (focusMenu) menu.post(() -> focusSelectedTab());
             });
         }, "home-live-channels").start();
     }
@@ -754,8 +781,8 @@ final class HomeTabs {
             });
         }
         if (focusMenu) {
-            tabs[selected].requestFocus();
-            menu.post(() -> tabs[selected].requestFocus());
+            focusSelectedTab();
+            menu.post(() -> focusSelectedTab());
         }
     }
 
@@ -777,7 +804,7 @@ final class HomeTabs {
         // 筛选结果很少时不用单张海报铺满背景，避免整屏放大糊图；保持干净黑底。
         setBackground(show.size() >= 3 ? show.get(0).poster : null);
         paintFilterBar();
-        if (focusMenu) menu.post(() -> tabs[selected].requestFocus());
+        if (focusMenu) menu.post(() -> focusSelectedTab());
     }
 
     private void setBackground(String poster) {
@@ -820,7 +847,7 @@ final class HomeTabs {
         int code = event.getKeyCode();
         boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
         if (filterOpen) {
-            int dimCount = FilmFilterData.DIM_LABELS[selected].length;
+            int dimCount = selected < FilmFilterData.DIM_LABELS.length ? FilmFilterData.DIM_LABELS[selected].length : 0;
             if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_ESCAPE) {
                 if (down) closeFilter(true);
                 return true;
@@ -860,7 +887,7 @@ final class HomeTabs {
             // 的抬起事件也会走到这里，若补回，按「上」刚落到顶栏的焦点会被立刻抢回菜单。
             View cur = activity.getCurrentFocus();
             if (cur == null || !cur.isShown() || !cur.isFocusable()) {
-                tabs[selected].requestFocus();
+                focusSelectedTab();
                 inMenu = focusInMenu();
             }
         }
@@ -888,11 +915,11 @@ final class HomeTabs {
             }
             if (!inMenu) return false;
             int cur = menuChildIndex(activity.getCurrentFocus());
-            if (cur < 0) cur = selected;
+            if (cur < 0) cur = Math.min(selected, LABELS.length - 1);
             int next = cur + (forward ? 1 : -1);
             if (next < 0 || next >= LABELS.length) return true;
             if (down) {
-                menu.getChildAt(next).requestFocus();
+                tabs[next].requestFocus();
                 select(next, false);
             }
             return true;
@@ -912,7 +939,7 @@ final class HomeTabs {
                 if (selected == 0) host.enterDesktop();
                 else if (selected == LABELS.length - 1) searchInput.requestFocus();
                 else if (selected == LIVE_TAB) focusLiveGrid();
-                else if (selected == HISTORY_TAB) focusHistoryGrid();
+                else if (selected == HISTORY_VIEW) focusHistoryGrid();
                 else if (hasFilterBar(selected)) focusFilterBar();
                 else focusWall();
                 return true;
@@ -925,26 +952,35 @@ final class HomeTabs {
         }
         if (code == KeyEvent.KEYCODE_DPAD_UP && down) {
             if (inBar) {
-                tabs[selected].requestFocus();
+                focusSelectedTab();
                 return true;
             }
             if (inMenu) return false;
+            // 历史视图没有对应菜单项，向上先回到菜单首项；按返回键才退出到当前桌面。
+            if (selected == HISTORY_VIEW) {
+                tabs[0].requestFocus();
+                return true;
+            }
             if (hasFilterBar(selected)) focusFilterBar();
-            else tabs[selected].requestFocus();
+            else focusSelectedTab();
             return true;
         }
         return false;
     }
 
+    /** 菜单行列现在穿插了竖分割线 View，只把 TextView 计入菜单项序号。 */
     private int menuChildIndex(View v) {
+        int idx = 0;
         for (int i = 0; i < menu.getChildCount(); i++) {
-            if (menu.getChildAt(i) == v) return i;
+            View child = menu.getChildAt(i);
+            if (child == v) return idx;
+            if (child instanceof TextView) idx++;
         }
         return -1;
     }
 
     void focusMenu() {
-        tabs[selected].requestFocus();
+        focusSelectedTab();
     }
 
     /** 窗口重新获得焦点时调用：仅在焦点为空或残留在已隐藏控件上时补回菜单（顶栏等可见焦点不动）。 */
@@ -1026,7 +1062,7 @@ final class HomeTabs {
             final List<FilmHistory.Entry> result = json == null
                     ? new ArrayList<>() : FilmHistory.parse(json);
             activity.runOnUiThread(() -> {
-                if (token != historyToken || selected != HISTORY_TAB) return;
+                if (token != historyToken || selected != HISTORY_VIEW) return;
                 historyAdapter.setItems(result);
                 tabEmpty.setVisibility(result.isEmpty() ? View.VISIBLE : View.GONE);
                 if (result.isEmpty()) {
@@ -1034,7 +1070,10 @@ final class HomeTabs {
                             ? "未读取到播放历史，请确认已安装领先影视"
                             : "还没有播放记录，在影视里看过之后会出现在这里");
                 }
-                if (focusMenu) menu.post(() -> tabs[selected].requestFocus());
+                if (focusMenu) {
+                    if (!result.isEmpty()) focusHistoryGrid();
+                    else menu.post(() -> tabs[0].requestFocus());
+                }
             });
         }, "home-film-history").start();
     }

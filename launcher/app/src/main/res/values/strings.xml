@@ -91,6 +91,7 @@
     <string name="settings_group_desktop">Desktop</string>
     <string name="settings_group_more">More</string>
     <string name="film_hub">Films</string>
+    <string name="playback_history">History</string>
     <string name="film_app_missing">Film app is not installed</string>
     <string name="film_sources_hint">Tap one to switch the film app\'s source · Back closes</string>
     <string name="film_sources_scan_title">Scan to configure</string>

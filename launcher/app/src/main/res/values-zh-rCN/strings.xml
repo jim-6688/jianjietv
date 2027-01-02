@@ -44,6 +44,7 @@
     <string name="settings_group_desktop">桌面设置</string>
     <string name="settings_group_more">更多设置</string>
     <string name="film_hub">影视</string>
+    <string name="playback_history">播放历史</string>
     <string name="film_app_missing">未安装影视 App</string>
     <string name="film_sources_hint">点一下即切换影视 App 的源 · 返回键关闭</string>
     <string name="film_sources_scan_title">手机扫码配置</string>
