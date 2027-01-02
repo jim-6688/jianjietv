@@ -1,7 +1,7 @@
 {
-  "version_name": "4.9.2",
-  "version_code": 34,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.9.2-release.apk",
-  "sha256": "86f575b5d1ca73baca0d71c443120269604c5fe54c788c78050b3cc75f8c5d52",
-  "notes": "修复 Apple 4K Aerial 动态壁纸跨协议 302 跳转与旧电视 CA 缺少 Apple Root CA 导致的播放失败；含完整思源黑体与 32 MiB 宽松门禁"
+  "version_name": "4.9.3",
+  "version_code": 35,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.9.3-release.apk",
+  "sha256": "f7fa3b1a002b2ac33159db117f8f7305b2004d966b13db184c82afd24d335f89",
+  "notes": "修复应用卡片聚焦时卡内名字与 TV banner 自带应用名重叠：banner 卡聚焦改走卡下 name 行，图标卡卡内名字收紧行高；含 4K Aerial 302/CA 修复、完整思源黑体与 32 MiB 宽松门禁"
 }

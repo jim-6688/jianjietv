@@ -549,7 +549,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             h.card.setVisibility(View.INVISIBLE);
             h.card.setFocusable(false);
             h.name.setVisibility(View.INVISIBLE);
-            h.scrim.setVisibility(View.GONE);
             h.banner.setImageDrawable(null);
             h.icon.setImageDrawable(null);
             h.card.setOnClickListener(null);
@@ -560,19 +559,19 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         h.card.setVisibility(View.VISIBLE);
         h.card.setFocusable(true);
         h.name.setText(e.name);
-        // 名字统一常驻卡内底部（L2 粗体）：banner 卡压 scrim，图标卡直接印在卡上。只有 uniform
-        // 纯净模式全部藏进卡下 name 行（dock_show_names / always_show_names 继续管那一行）。
+        // 图标卡常驻卡内底部名字（L2 粗体）；banner 自带应用名，聚焦时改走卡下 name 行，
+        // 不在卡内叠加第二层字（完整思源黑体行高更大，卡内叠字会与横幅自带文字重影）。
+        // uniform 纯净模式仍全部隐藏；dock_show_names / always_show_names 继续管卡下那一行。
         boolean dockKind = DockSlots.inDockRow(dockRow, singleRow, position, dockSize);
-        boolean namedInside = !uniformTiles;
-        // The dock shows no name under its tiles unless dock_show_names is on, and then not even on focus: a
-        // clean, artwork-only dock. The grid still names its tiles on focus through always_show_names.
-        boolean showName = !namedInside && (dockKind ? dockShowNames : true);
+        boolean hasBanner = e.banner != null;
+        boolean showName = !uniformTiles && (hasBanner || (dockKind ? dockShowNames : true));
         h.name.setVisibility(showName ? View.VISIBLE : View.GONE);
         h.inDock = dockKind;
         boolean focused = h.card.isFocused();   // a rebind after reload() can hit the focused tile
         // Dock names: dock_show_names keeps them dimmed, otherwise hidden. Grid names: only on focus.
+        // banner 卡的聚焦名字走卡下 name 行，因此即使 dock_show_names 关闭，聚焦也要让这一行淡入。
         float rest = (dockKind ? dockShowNames : alwaysShowNames) ? (dockKind ? 0.75f : 0f) : 0f;
-        float focusAlpha = (dockKind && !dockShowNames) ? 0f : 1f;
+        float focusAlpha = (dockKind && !dockShowNames && !hasBanner) ? 0f : 1f;
         h.restNameAlpha = rest;
         h.name.setAlpha(focused ? focusAlpha : rest);
         h.card.setScaleX(focused && animations ? focusScale() : 1f);
@@ -589,24 +588,16 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             h.card.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, e.backdrop));
         }
         if (e.banner != null) {
-            // A TV banner is already the whole card. banner 卡静止=纯海报；聚焦时 scrim+名字滑入
-            // （横幅里通常已印应用名，名字常驻会跟它打架）。uniform 纯净模式仍然全部隐藏。
-            boolean resident = !uniformTiles;
-            h.nameOnFocus = resident;
+            // A TV banner is already the whole card and usually prints the app name itself: keep the
+            // artwork clean and show the name in the dedicated line below the card on focus instead of
+            // drawing a second copy over it. uniform 纯净模式仍然全部隐藏。
             h.banner.setImageDrawable(e.banner);
             h.banner.setVisibility(View.VISIBLE);
             h.icon.setVisibility(View.GONE);
-            h.scrim.setVisibility(resident ? View.VISIBLE : View.GONE);
-            h.scrim.setAlpha(focused ? 1f : 0f);
-            h.label.setText(e.label);
-            h.label.setVisibility(resident ? View.VISIBLE : View.GONE);
-            h.label.setAlpha(focused ? 1f : 0f);
-            h.label.setTranslationY(focused ? 0f : 8f * ctx.getResources().getDisplayMetrics().density);
+            h.label.setVisibility(View.GONE);
         } else {
-            h.nameOnFocus = false;
             h.banner.setImageDrawable(null);
             h.banner.setVisibility(View.GONE);
-            h.scrim.setVisibility(View.GONE);
             h.icon.setImageDrawable(e.icon);
             h.icon.setVisibility(View.VISIBLE);
             h.label.setText(e.label);
@@ -1060,8 +1051,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         /** item_app.xml's tile_bg: the dark card behind an icon tile, or behind a banner that has transparent parts. */
         final Drawable cardBackground;
         final ImageView banner;
-        /** banner 卡的底部渐变遮罩：名字常驻卡内后在亮色横幅上保住对比度。 */
-        final View scrim;
         final ImageView icon;
         final TextView label;
         final TextView name;
@@ -1073,8 +1062,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
         final boolean overshoot;
         /** A dock tile: it grows in place without advanced_effects' lift, which reads as off-centre in the band (#2135). */
         boolean inDock;
-        /** banner 卡且非 uniform：名字只在聚焦时滑入（静止是干净海报，横幅里往往已印应用名）。 */
-        boolean nameOnFocus;
 
         Holder(View v, TileListener listener, boolean animations, boolean advancedEffects,
                boolean reducedMotion, float restNameAlpha, boolean overshoot) {
@@ -1083,7 +1070,6 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             card = v.findViewById(R.id.card);
             cardBackground = card.getBackground();
             banner = v.findViewById(R.id.banner);
-            scrim = v.findViewById(R.id.scrim);
             icon = v.findViewById(R.id.icon);
             label = v.findViewById(R.id.label);
             name = v.findViewById(R.id.name);
@@ -1165,26 +1151,10 @@ public class AppAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
                             .setDuration(220).start();
                 }
                 int pos = getBindingAdapterPosition();
-                paintResidentName(focused);
                 if (focused && listener != null && pos != RecyclerView.NO_POSITION) {
                     listener.onTileFocused(pos, view);
                 }
             });
-        }
-
-        /** banner 卡的聚焦滑入名字：scrim 与卡内名字一起淡入/滑出，静止时是干净海报。 */
-        void paintResidentName(boolean focused) {
-            if (!nameOnFocus) return;
-            float den = itemView.getResources().getDisplayMetrics().density;
-            if (!animations || reducedMotion) {
-                scrim.setAlpha(focused ? 1f : 0f);
-                label.setAlpha(focused ? 1f : 0f);
-                label.setTranslationY(focused ? 0f : 8f * den);
-            } else {
-                scrim.animate().alpha(focused ? 1f : 0f).setDuration(200).start();
-                label.animate().alpha(focused ? 1f : 0f)
-                        .translationY(focused ? 0f : 8f * den).setDuration(200).start();
-            }
         }
     }
 }
