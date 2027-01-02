@@ -17,8 +17,19 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
 | 5 | 手机管理 TV 数据源 | ✅ 已实现 | `SourcesActivity` 直连 TV `ConfigServer`（8899）：切源 / 上传 py，回显当前源 |
 | 6 | TV 遥控器与品牌遥控码 | ✅ 已实现 | 通用键 + 应用快捷键按品牌自动选专属键码（`RemoteCodes.java`） |
 | 7 | 手机配置同步到 TV | ✅ 已实现 | `SyncActivity` 编辑列数/dock/hidden/键码 → 生成 config.json → 推电视 → 重启桌面 |
+| 8 | 电视维护（对齐 HaloTV 手机助手） | ✅ 已实现 | `MaintenanceActivity`：打开 8899 管理网页、上传照片当壁纸、守护状态检查与恢复原厂桌面、清理第三方后台、生成/复制诊断报告 |
 
-七个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
+八个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
+
+## 电视维护（v0.2 新增）
+
+参照 HaloTV 手机助手的「管理 / 连接 / 工具」补齐我们欠缺的维护能力：
+
+- **管理网页**：显示电视 `http://<电视IP>:8899/`，一键用手机浏览器打开，换源 / 上传 py / 上传照片。
+- **上传照片当电视壁纸**：手机选图后 HTTP multipart 到 `/upload`；电视端按 `WallpaperFilter` 验图（横屏 JPEG/PNG/WebP、≥1280×720、≤10MB），存入壁纸收藏并即时生效，无需 ADB。
+- **守护状态与恢复原厂桌面**：ADB 读取默认 Home、`HomeKeyService` 无障碍服务与桌面内部号；从系统 HOME 候选中选择后只做 `cmd package set-home-activity`，不禁用任何应用，可随时切回。
+- **清理第三方后台**：`ps -A` 筛选第三方进程后逐个 `am force-stop`，跳过核心包、领先桌面与韵栖测试包。
+- **诊断报告**：本地收集手机与电视型号/固件/桌面版本/守护状态，生成可复制文本，不含密钥、Wi-Fi 名与公网 IP；分享时请遮盖局域网 IP 与设备标识。
 
 ## 目录
 
@@ -30,6 +41,7 @@ mobile/
     SourcesActivity     功能5：TV 数据源管理（HTTP 对接 TV ConfigServer）
     RemoteActivity      功能6：TV 遥控器（含品牌键码）
     SyncActivity        功能7：配置同步到 TV
+    MaintenanceActivity 功能8：管理网页 / 壁纸上传 / 守护恢复 / 后台清理 / 诊断
     ToolActivity        通用页面基类（标题 + 状态条 + 内容区）
     Brands.java         品牌开启路径资料
     RemoteCodes.java    品牌识别 + 应用专属键码表（可扩展）

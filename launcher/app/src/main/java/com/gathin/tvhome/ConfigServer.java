@@ -7,6 +7,7 @@ import android.os.Looper;
 import java.io.BufferedInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -26,8 +27,8 @@ import java.util.Map;
  * <ul>
  *   <li>{@code GET /}：配置页——列内置源、填自定义地址、上传 py；</li>
  *   <li>{@code POST /apply}：切到选中的源（或刚填的自定义地址），走 {@link FilmSourceSwitcher}；</li>
- *   <li>{@code POST /upload}：收一个 .py 存到 {@code files/py/}，把它置顶为最高优先级的配置源，
- *       并自动让影视 App 切过去；</li>
+ *   <li>{@code POST /upload}：收一个 .py 存到 {@code files/py/} 并自动切源，或收一张横屏照片
+ *       存进壁纸收藏并立刻设为电视壁纸；</li>
  *   <li>{@code GET /py/<名字>}：把上传的 py 原样提供给影视 App；</li>
  *   <li>{@code GET /agg/vod}：把聚合配置（{@link FilmSourceAggregator} 生成的文件）提供给影视 App；
  *   </li>
@@ -47,10 +48,16 @@ final class ConfigServer {
     /** 影视 App 自己占 9978-9998，这里从 8899 起，避开它。 */
     private static final int PORT_FROM = 8899;
     private static final int PORT_TO = 8919;
-    private static final int MAX_BODY = 4 * 1024 * 1024;
+    private static final int MAX_BODY = 10 * 1024 * 1024;
 
     /** 同一时刻只跑一个：桌面进程常驻，设置页、影视墙进来都复用同一个实例。 */
     private static volatile ConfigServer live;
+    private static volatile Runnable wallpaperUploaded;
+
+    /** 手机上传照片后由首页注册，立即把新壁纸刷到屏幕上。 */
+    static void setWallpaperUploadedListener(Runnable callback) {
+        wallpaperUploaded = callback;
+    }
 
     private final Context app;
     private Listener listener;
@@ -320,6 +327,12 @@ final class ConfigServer {
             send(out, 200, "text/html; charset=utf-8", page("没有收到文件，请重新选择。"));
             return;
         }
+        String lower = part.name == null ? "" : part.name.toLowerCase(Locale.ROOT);
+        if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")
+                || lower.endsWith(".png") || lower.endsWith(".webp")) {
+            receiveWallpaper(out, part);
+            return;
+        }
         File saved = FilmSources.savePy(app, part.name, part.data);
         if (saved == null) {
             send(out, 200, "text/html; charset=utf-8", page("保存失败，电视上可能没有空间。"));
@@ -342,6 +355,40 @@ final class ConfigServer {
                 "已收到 " + saved.getName() + "\n已置顶为最高优先级"
                         + (url.isEmpty() ? "，但当前没有局域网地址，无法自动切换"
                         : "\n地址：" + url + "\n电视正在自动切换到这个 py 源（约十几秒）")));
+    }
+
+    /** 手机上传照片：按电视壁纸规则验图，存进收藏并立刻设为当前壁纸。 */
+    private void receiveWallpaper(OutputStream out, FormBody.FilePart part) throws IOException {
+        Config cfg = Config.load(app);
+        if (!WallpaperFilter.imageAccepted(part.data, cfg.wallpaperFilter)) {
+            send(out, 200, "text/html; charset=utf-8", page(
+                    "这张照片不符合电视壁纸要求：需为横屏 JPEG/PNG/WebP，"
+                            + cfg.wallpaperFilter.minLongEdge + "×" + cfg.wallpaperFilter.minShortEdge
+                            + " 以上、10MB 以内。"));
+            return;
+        }
+        File dir = WallpaperFavorites.dir(app);
+        if (dir == null || (!dir.exists() && !dir.mkdirs())) {
+            send(out, 200, "text/html; charset=utf-8", page("电视上无法创建壁纸目录，上传已取消。"));
+            return;
+        }
+        StringBuilder safe = new StringBuilder();
+        for (char c : part.name.toCharArray()) {
+            if (Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_') safe.append(c);
+        }
+        String name = safe.toString();
+        if (name.length() < 5) name = "phone_wallpaper.jpg";
+        File target = new File(dir, name);
+        try (FileOutputStream fos = new FileOutputStream(target)) {
+            fos.write(part.data);
+        }
+        WallpaperFavorites.add(app, target);
+        WallpaperFavorites.select(app, target.getName());
+        notifyListener("手机上传了壁纸：" + target.getName());
+        main.post(() -> {
+            if (wallpaperUploaded != null) wallpaperUploaded.run();
+        });
+        send(out, 200, "text/html; charset=utf-8", page("已设为电视壁纸：" + target.getName()));
     }
 
     /** 影视 App 来取 py：files/py/ 里的文件按名字原样返回。 */
@@ -490,6 +537,13 @@ final class ConfigServer {
                 + "文件由桌面常驻服务提供，设置页关掉也仍然可用。</p>"
                 + "</form>"
                 + "<h2>已上传的 py</h2>" + pyList
+                + "<form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\">"
+                + "<h2>上传照片当电视壁纸</h2>"
+                + "<input type=\"file\" name=\"file\" accept=\"image/*\">"
+                + "<button type=\"submit\">上传并设为壁纸</button>"
+                + "<p class=\"hint\">横屏 JPEG/PNG/WebP，长边 1280 以上、短边 720 以上、10MB 以内；"
+                + "上传后自动加入壁纸收藏并立刻生效。</p>"
+                + "</form>"
                 + "</body></html>";
     }
 

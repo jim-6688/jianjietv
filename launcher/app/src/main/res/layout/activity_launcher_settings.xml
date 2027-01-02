@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 右侧设置抽屉：统一 8dp 间距网格（8 / 16 / 24dp）、56dp 行高、16sp 分组标题。
-     所有控件 id 保持不变，SettingsController 与 HomeDrawer 的接线不受影响。 -->
+<!-- 右侧设置抽屉：参照 HaloTV 的「左侧分类 + 右侧内容」双栏布局。
+     所有原有控件 id 保持不变，SettingsController 与 HomeDrawer 的接线不受影响；
+     新增的分类页默认 gone，由 SettingsController 按当前选中分类切换。 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/backdrop"
     android:layout_width="match_parent"
@@ -8,22 +9,16 @@
     android:focusable="false"
     android:background="#99000000">
 
-    <ScrollView
+    <LinearLayout
         android:id="@+id/panel"
-        android:layout_width="480dp"
+        android:layout_width="680dp"
         android:layout_height="match_parent"
         android:layout_gravity="end"
         android:background="@drawable/settings_drawer"
         android:clickable="true"
         android:focusable="false"
-        android:fillViewport="true"
-        android:padding="20dp">
-
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingBottom="16dp">
+        android:padding="20dp">
 
         <TextView
             android:layout_width="match_parent"
@@ -33,119 +28,416 @@
             android:textSize="28sp"
             android:fontFamily="@string/font_medium" />
 
-        <!-- 壁纸喜好 -->
-        <TextView
-            style="@style/SettingsSection"
-            android:text="@string/settings_group_wallpaper" />
-
-        <TextView
-            android:id="@+id/wallpaperFavoritesText"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:textColor="#E6FFFFFF"
-            android:textSize="16sp"
-            android:singleLine="true"
-            android:ellipsize="end" />
-
         <LinearLayout
-            android:id="@+id/wallpaperFavoritesGrid"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:layout_marginTop="16dp"
-            android:background="#26FFFFFF" />
-
-        <!-- 桌面设置 -->
-        <TextView
-            style="@style/SettingsSection"
-            android:text="@string/settings_group_desktop" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/app_count_label"
-            android:textColor="#E6FFFFFF"
-            android:textSize="16sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
             android:orientation="horizontal">
 
-            <TextView android:id="@+id/appCount3" style="@style/SettingsColumnChoice" android:text="3" />
-            <TextView android:id="@+id/appCount4" style="@style/SettingsColumnChoice" android:text="4" />
-            <TextView android:id="@+id/appCount5" style="@style/SettingsColumnChoice" android:text="5" />
-            <TextView android:id="@+id/appCount6" style="@style/SettingsColumnChoice" android:text="6" />
-            <TextView android:id="@+id/appCount7" style="@style/SettingsColumnChoice" android:text="7" />
-            <TextView android:id="@+id/appCount8" style="@style/SettingsColumnChoice" android:text="8" android:layout_marginEnd="0dp" />
+            <!-- 左侧分类栏：由 SettingsController 填充，选中态与右侧选项同一套样式 -->
+            <ScrollView
+                android:id="@+id/settingsNavScroll"
+                android:layout_width="172dp"
+                android:layout_height="match_parent"
+                android:scrollbars="none"
+                android:clipToPadding="false">
+
+                <LinearLayout
+                    android:id="@+id/settingsNav"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </ScrollView>
+
+            <View
+                android:layout_width="1dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="16dp"
+                android:background="#26FFFFFF" />
+
+            <!-- 右侧分类内容：每一类独占一个容器，切分类时只换可见性 -->
+            <ScrollView
+                android:id="@+id/settingsScroll"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="16dp"
+                android:fillViewport="true"
+                android:scrollbars="none"
+                android:clipToPadding="false">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingBottom="24dp">
+
+                    <!-- 1 · 桌面外观 -->
+                    <LinearLayout
+                        android:id="@+id/pageAppearance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_wallpaper" />
+
+                        <TextView
+                            android:id="@+id/wallpaperFavoritesText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="16sp"
+                            android:singleLine="true"
+                            android:ellipsize="end" />
+
+                        <LinearLayout
+                            android:id="@+id/wallpaperFavoritesGrid"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
+
+                        <LinearLayout
+                            android:id="@+id/wallpaperInline"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical" />
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:text="@string/settings_group_desktop" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/dock_opacity_label"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="16sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
+                            <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
+                            <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
+                            <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" android:layout_marginEnd="0dp" />
+                        </LinearLayout>
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:text="@string/settings_group_wallpaper_fetch" />
+
+                        <TextView
+                            android:id="@+id/wallpaperFilterChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/wallpaper_filter_label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="@string/wallpaper_fetch_limit_label"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="16sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView android:id="@+id/fetchLimit3" style="@style/SettingsColumnChoice" android:text="3" />
+                            <TextView android:id="@+id/fetchLimit6" style="@style/SettingsColumnChoice" android:text="6" />
+                            <TextView android:id="@+id/fetchLimit10" style="@style/SettingsColumnChoice" android:text="10" android:layout_marginEnd="0dp" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- 2 · 应用与底栏 -->
+                    <LinearLayout
+                        android:id="@+id/pageDock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_desktop" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/app_count_label"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="16sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView android:id="@+id/appCount3" style="@style/SettingsColumnChoice" android:text="3" />
+                            <TextView android:id="@+id/appCount4" style="@style/SettingsColumnChoice" android:text="4" />
+                            <TextView android:id="@+id/appCount5" style="@style/SettingsColumnChoice" android:text="5" />
+                            <TextView android:id="@+id/appCount6" style="@style/SettingsColumnChoice" android:text="6" />
+                            <TextView android:id="@+id/appCount7" style="@style/SettingsColumnChoice" android:text="7" />
+                            <TextView android:id="@+id/appCount8" style="@style/SettingsColumnChoice" android:text="8" android:layout_marginEnd="0dp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/dockNamesChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/dock_show_names_label" />
+
+                        <TextView
+                            android:id="@+id/appLibraryChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/app_library_label" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/app_library_hint"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- 3 · 影视与直播 -->
+                    <LinearLayout
+                        android:id="@+id/pageFilm"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_film" />
+
+                        <TextView
+                            android:id="@+id/filmCurrentText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/filmSourcesChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/film_sources" />
+
+                        <TextView
+                            android:id="@+id/filmHistoryChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/playback_history" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/film_page_hint"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- 4 · 时间与天气 -->
+                    <LinearLayout
+                        android:id="@+id/pageClock"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_clock" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/clock_format_label"
+                            android:textColor="#E6FFFFFF"
+                            android:textSize="16sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="horizontal">
+
+                            <TextView android:id="@+id/clock12" style="@style/SettingsColumnChoice" android:text="12" />
+                            <TextView android:id="@+id/clock24" style="@style/SettingsColumnChoice" android:text="24" />
+                            <TextView android:id="@+id/clockSystem" style="@style/SettingsColumnChoice" android:text="@string/clock_format_system" android:layout_marginEnd="0dp" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/weatherCityChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/weather_city_label" />
+
+                        <TextView
+                            android:id="@+id/weatherThemeChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/weather_theme_link_label" />
+
+                        <TextView
+                            android:id="@+id/weatherEffectsChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/weather_effects_label" />
+
+                        <TextView
+                            android:id="@+id/weatherWallpaperChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/weather_wallpaper_link_label" />
+                    </LinearLayout>
+
+                    <!-- 5 · 遥控与交互 -->
+                    <LinearLayout
+                        android:id="@+id/pageRemote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_remote" />
+
+                        <TextView
+                            android:id="@+id/showIpChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/show_ip" />
+
+                        <TextView
+                            android:id="@+id/signalSourceChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/signal_source" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="@string/remote_page_hint"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+
+                    <!-- 6 · 手机连接 -->
+                    <LinearLayout
+                        android:id="@+id/pagePhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_phone" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/film_sources_scan_hint"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+
+                        <LinearLayout
+                            android:id="@+id/scanBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/scanQr"
+                                android:layout_width="180dp"
+                                android:layout_height="180dp"
+                                android:contentDescription="@string/film_sources_scan_title" />
+
+                            <TextView
+                                android:id="@+id/scanUrl"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center"
+                                android:textColor="#E6FFFFFF"
+                                android:textSize="14sp" />
+
+                            <LinearLayout
+                                android:id="@+id/pyList"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:orientation="vertical" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/phoneManageChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="16dp"
+                            android:text="@string/phone_manage_label" />
+                    </LinearLayout>
+
+                    <!-- 7 · 关于与支持 -->
+                    <LinearLayout
+                        android:id="@+id/pageAbout"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            style="@style/SettingsSection"
+                            android:layout_marginTop="0dp"
+                            android:text="@string/settings_group_more" />
+
+                        <TextView
+                            android:id="@+id/aboutVersionText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="14sp" />
+
+                        <TextView
+                            android:id="@+id/systemSettingsChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/system_settings" />
+
+                        <TextView
+                            android:id="@+id/resetPageChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/reset_settings_label" />
+                    </LinearLayout>
+                </LinearLayout>
+            </ScrollView>
         </LinearLayout>
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/dock_opacity_label"
-            android:textColor="#E6FFFFFF"
-            android:textSize="16sp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <TextView android:id="@+id/dock100" style="@style/SettingsColumnChoice" android:text="100%" />
-            <TextView android:id="@+id/dock70" style="@style/SettingsColumnChoice" android:text="70%" />
-            <TextView android:id="@+id/dock50" style="@style/SettingsColumnChoice" android:text="50%" />
-            <TextView android:id="@+id/dock30" style="@style/SettingsColumnChoice" android:text="30%" android:layout_marginEnd="0dp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/wallpaperInline"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="vertical" />
-
-        <View
-            android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:layout_marginTop="16dp"
-            android:background="#26FFFFFF" />
-
-        <!-- 更多设置 -->
-        <TextView
-            style="@style/SettingsSection"
-            android:text="@string/settings_group_more" />
-
-        <TextView
-            android:id="@+id/showIpChoice"
-            style="@style/SettingsRow"
-            android:text="@string/show_ip" />
-
-        <TextView
-            android:id="@+id/signalSourceChoice"
-            style="@style/SettingsRow"
-            android:layout_marginTop="8dp"
-            android:text="@string/signal_source" />
-
-        <TextView
-            android:id="@+id/filmSourcesChoice"
-            style="@style/SettingsRow"
-            android:layout_marginTop="8dp"
-            android:text="@string/film_sources" />
-
-        <TextView
-            android:id="@+id/systemSettingsChoice"
-            style="@style/SettingsRow"
-            android:layout_marginTop="8dp"
-            android:text="@string/system_settings" />
     </LinearLayout>
-    </ScrollView>
 </FrameLayout>

@@ -53,6 +53,14 @@ final class Config {
     static final String DOCK_COUNT_KEY = "dock_count";
     /** On-TV choice to force the dynamic (video) wallpaper on; the wallpaper settings' "动态壁纸" writes it. */
     static final String WALLPAPER_VIDEO_KEY = "wallpaper_video";
+    /** On-TV toggle for the names under dock tiles (dock_show_names). */
+    static final String DOCK_SHOW_NAMES_KEY = "dock_show_names";
+    /** On-TV toggles for the weather-linked palette, particles and wallpaper keyword filter. */
+    static final String WEATHER_THEME_LINK_KEY = "weather_theme_link";
+    static final String WEATHER_EFFECTS_KEY = "weather_effects";
+    static final String WEATHER_WALLPAPER_LINK_KEY = "weather_wallpaper_link";
+    static final String WALLPAPER_FILTER_KEY = "wallpaper_filter_enabled";
+    static final String WALLPAPER_FETCH_LIMIT_KEY = "wallpaper_fetch_limit";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -603,6 +611,7 @@ final class Config {
         boolean weatherThemeLink = res.getBoolean(R.bool.weather_theme_link);
         boolean weatherEffects = res.getBoolean(R.bool.weather_effects);
         boolean weatherWallpaperLink = res.getBoolean(R.bool.weather_wallpaper_link);
+        boolean wallpaperFilterEnabled = true;
         int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
         String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
         String excludeHosts = res.getString(R.string.wallpaper_exclude_hosts).trim();
@@ -742,14 +751,30 @@ final class Config {
             minShortEdge = integer(json, "wallpaper_min_short_edge", minShortEdge, 240, 2160);
             weatherPalette = json.optJSONObject("weather_palette");
         }
+        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
+        // 电视端分类设置里的开关覆盖主题默认；没选过时沿用 config.xml / config.json。
+        if (choices.contains(WALLPAPER_FETCH_LIMIT_KEY)) {
+            int chosenLimit = choices.getInt(WALLPAPER_FETCH_LIMIT_KEY, fetchLimit);
+            if (chosenLimit >= 1 && chosenLimit <= 20) fetchLimit = chosenLimit;
+        }
+        if (choices.contains(WALLPAPER_FILTER_KEY))
+            wallpaperFilterEnabled = choices.getBoolean(WALLPAPER_FILTER_KEY, wallpaperFilterEnabled);
+        if (choices.contains(WEATHER_THEME_LINK_KEY))
+            weatherThemeLink = choices.getBoolean(WEATHER_THEME_LINK_KEY, weatherThemeLink);
+        if (choices.contains(WEATHER_EFFECTS_KEY))
+            weatherEffects = choices.getBoolean(WEATHER_EFFECTS_KEY, weatherEffects);
+        if (choices.contains(WEATHER_WALLPAPER_LINK_KEY))
+            weatherWallpaperLink = choices.getBoolean(WEATHER_WALLPAPER_LINK_KEY, weatherWallpaperLink);
+        if (choices.contains(DOCK_SHOW_NAMES_KEY))
+            dockShowNames = choices.getBoolean(DOCK_SHOW_NAMES_KEY, dockShowNames);
         WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
                 WallpaperFilter.terms(allowHosts), WallpaperFilter.terms(excludeHosts),
-                WallpaperFilter.terms(fetchKeywords), minLongEdge, minShortEdge, null);
+                WallpaperFilter.terms(fetchKeywords), minLongEdge, minShortEdge, null,
+                wallpaperFilterEnabled);
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
         // A theme push or reset invalidates choices made on the TV. On first use, remember the
         // current theme without clearing choices from an older launcher version.
-        SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
         // Unmounted storage looks like a theme reset; compare only once the file is readable.
         if (mounted) syncThemeChoices(choices, dir, file);
         // 设置页手动选过列数就用它（含 3）；没选过时按应用数自动决定：应用少用 3 列大卡，
@@ -935,12 +960,18 @@ final class Config {
             SharedPreferences.Editor editor = choices.edit();
             if (!"absent".equals(token)) editor.remove("columns").remove("animations")
                     .remove("advanced_effects").remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY)
-                    .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY);
+                    .remove(DOCK_OPACITY_KEY).remove(CLOCK_FORMAT_KEY)
+                    .remove(DOCK_SHOW_NAMES_KEY).remove(WEATHER_THEME_LINK_KEY)
+                    .remove(WEATHER_EFFECTS_KEY).remove(WEATHER_WALLPAPER_LINK_KEY)
+                    .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
         } else if (!seen.equals(signature)) {
             choices.edit().remove("columns").remove("animations").remove("advanced_effects")
                     .remove(ROWS_BELOW_DOCK_KEY).remove(WALLPAPER_CHOICE_KEY).remove(DOCK_OPACITY_KEY)
-                    .remove(CLOCK_FORMAT_KEY).putString(THEME_SIGNATURE_KEY, signature).commit();
+                    .remove(CLOCK_FORMAT_KEY).remove(DOCK_SHOW_NAMES_KEY).remove(WEATHER_THEME_LINK_KEY)
+                    .remove(WEATHER_EFFECTS_KEY).remove(WEATHER_WALLPAPER_LINK_KEY)
+                    .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY)
+                    .putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }
 

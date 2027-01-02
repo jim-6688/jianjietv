@@ -12,8 +12,10 @@ import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -29,8 +31,9 @@ import java.util.List;
  * 桌面设置的全部交互逻辑，和「放在哪个窗口里」无关：首页右侧抽屉（HomeDrawer）和兼容用的
  * LauncherSettingsActivity 都用它接同一个布局，避免两套代码走偏。
  *
- * 设置项按需求收敛为：桌面设置（应用数量）、壁纸设置（静态/动态二选一 + 立即生效/24 小时轮换 + 收藏列表）、
- * 影视源。其余（调整顺序、程序坞下方行数、动效等）不再暴露，由代码按规则处理。所有改动实时生效，不再重建首页。
+ * 参照 HaloTV 的双栏设置形态：左侧 7 个分类（桌面外观 / 应用与底栏 / 影视与直播 / 时间与天气 /
+ * 遥控与交互 / 手机连接 / 关于与支持），右侧只显示当前分类的内容；按右键从分类栏进入内容，
+ * 在最左列按左键回到分类栏。原有控件 id 与偏好键全部保留，老配置与主题覆盖继续生效。
  */
 final class SettingsController {
 
@@ -52,7 +55,45 @@ final class SettingsController {
 
         /** 打开电视原生系统设置。 */
         void openSystemSettings();
+
+        /** 打开应用库（排序 / 隐藏 / 加入底栏）。 */
+        void openAppLibrary();
+
+        /** 打开播放历史页。 */
+        void openHistory();
+
+        /** 天气城市变更后立即刷新首页天气。 */
+        void reloadHomeWeather();
     }
+
+    private static final int[] NAV_LABELS = {
+            R.string.settings_nav_appearance, R.string.settings_nav_dock,
+            R.string.settings_nav_film, R.string.settings_nav_clock,
+            R.string.settings_nav_remote, R.string.settings_nav_phone,
+            R.string.settings_nav_about
+    };
+    private static final int[] PAGES = {
+            R.id.pageAppearance, R.id.pageDock, R.id.pageFilm, R.id.pageClock,
+            R.id.pageRemote, R.id.pagePhone, R.id.pageAbout
+    };
+    private static final int[] TOGGLE_IDS = {
+            R.id.wallpaperFilterChoice, R.id.dockNamesChoice, R.id.weatherThemeChoice,
+            R.id.weatherEffectsChoice, R.id.weatherWallpaperChoice
+    };
+    private static final int[] TOGGLE_LABELS = {
+            R.string.wallpaper_filter_label, R.string.dock_show_names_label,
+            R.string.weather_theme_link_label, R.string.weather_effects_label,
+            R.string.weather_wallpaper_link_label
+    };
+    private static final String[] TOGGLE_KEYS = {
+            Config.WALLPAPER_FILTER_KEY, Config.DOCK_SHOW_NAMES_KEY,
+            Config.WEATHER_THEME_LINK_KEY, Config.WEATHER_EFFECTS_KEY,
+            Config.WEATHER_WALLPAPER_LINK_KEY
+    };
+    private static final int[] FETCH_LIMIT_IDS = {R.id.fetchLimit3, R.id.fetchLimit6, R.id.fetchLimit10};
+    private static final int[] FETCH_LIMITS = {3, 6, 10};
+    private static final int[] CLOCK_IDS = {R.id.clock12, R.id.clock24, R.id.clockSystem};
+    private static final String[] CLOCK_VALUES = {"12", "24", "system"};
 
     private final Host host;
     private final Activity a;
@@ -62,6 +103,14 @@ final class SettingsController {
     /** 背景透明度的四档，写入 dock_opacity（30-100）：同时作用于程序坞、顶栏、天气卡与设置抽屉。 */
     private static final int[] DOCK_OPACITIES = {100, 70, 50, 30};
     private final TextView[] opacityChoices = new TextView[DOCK_OPACITIES.length];
+    private final TextView[] navItems = new TextView[NAV_LABELS.length];
+    private final TextView[] toggleRows = new TextView[TOGGLE_IDS.length];
+    private final TextView[] fetchLimitChoices = new TextView[FETCH_LIMIT_IDS.length];
+    private final TextView[] clockChoices = new TextView[CLOCK_IDS.length];
+    private View settingsScroll;
+    private TextView filmCurrentText;
+    private TextView weatherCityChoice;
+    private int selectedPage;
     /** 当前生效的透明度（可能来自主题），点击同一档时不重复写预置。 */
     private int dockOpacity;
     private LinearLayout wallpaperInline;
@@ -91,8 +140,10 @@ final class SettingsController {
         Config config = Config.load(a);
         // 兼容用的独立 Activity 也用这份布局，抽屉和它都套同一个顶栏透明度档位。
         UiAlpha.applyPanel(view, config.dockOpacity);
+        settingsScroll = view.findViewById(R.id.settingsScroll);
+        buildNav();
 
-        // 应用数量：3..8 六档，写入 dock_count（桌面设置里唯一决定程序坞槽位数的开关）。
+        // 应用数量：3..8 六档，写入 dock_count（应用与底栏里唯一决定程序坞槽位数的开关）。
         int[] ids = {R.id.appCount3, R.id.appCount4, R.id.appCount5, R.id.appCount6, R.id.appCount7, R.id.appCount8};
         final int[] dockCount = {config.dockCount};
         for (int i = 0; i < ids.length; i++) {
@@ -127,25 +178,230 @@ final class SettingsController {
         wallpaperInline = view.findViewById(R.id.wallpaperInline);
         wallpaperFavoritesText = view.findViewById(R.id.wallpaperFavoritesText);
         wallpaperFavoritesGrid = view.findViewById(R.id.wallpaperFavoritesGrid);
+        filmCurrentText = view.findViewById(R.id.filmCurrentText);
+        weatherCityChoice = view.findViewById(R.id.weatherCityChoice);
+
         // 信号源：收起抽屉后打开首页的输入源切换菜单；影视源则在同一个抽屉里换页，不另开窗口。
         view.findViewById(R.id.signalSourceChoice).setOnClickListener(v -> host.openInputs());
         showIpChoice = view.findViewById(R.id.showIpChoice);
         showIpChoice.setOnClickListener(v -> {
-            SharedPreferences sp = a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE);
-            boolean on = !sp.getBoolean(NetInfo.SHOW_IP_KEY, false);
-            sp.edit().putBoolean(NetInfo.SHOW_IP_KEY, on).apply();
+            boolean on = !choices.getBoolean(NetInfo.SHOW_IP_KEY, false);
+            choices.edit().putBoolean(NetInfo.SHOW_IP_KEY, on).apply();
             NetInfo.bind(a, a.findViewById(R.id.networkInfo));
             changed();
             refresh();
         });
         view.findViewById(R.id.filmSourcesChoice).setOnClickListener(v -> host.openSources());
         view.findViewById(R.id.systemSettingsChoice).setOnClickListener(v -> host.openSystemSettings());
+        view.findViewById(R.id.appLibraryChoice).setOnClickListener(v -> {
+            host.close();
+            host.openAppLibrary();
+        });
+        view.findViewById(R.id.filmHistoryChoice).setOnClickListener(v -> {
+            host.close();
+            host.openHistory();
+        });
+        view.findViewById(R.id.phoneManageChoice).setOnClickListener(v -> host.openSources());
+        view.findViewById(R.id.resetPageChoice).setOnClickListener(v -> resetOnTvChoices());
+
+        // 开关行：主题默认值来自 Config.load，电视端点过之后用 SharedPreferences 覆盖。
+        for (int i = 0; i < TOGGLE_IDS.length; i++) {
+            final int index = i;
+            toggleRows[i] = view.findViewById(TOGGLE_IDS[i]);
+            toggleRows[i].setOnClickListener(v -> {
+                boolean on = !currentToggle(index, config);
+                choices.edit().putBoolean(TOGGLE_KEYS[index], on).apply();
+                changed();
+                refresh();
+            });
+        }
+        for (int i = 0; i < FETCH_LIMIT_IDS.length; i++) {
+            final int value = FETCH_LIMITS[i];
+            fetchLimitChoices[i] = view.findViewById(FETCH_LIMIT_IDS[i]);
+            fetchLimitChoices[i].setOnClickListener(v -> {
+                choices.edit().putInt(Config.WALLPAPER_FETCH_LIMIT_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        for (int i = 0; i < CLOCK_IDS.length; i++) {
+            final String value = CLOCK_VALUES[i];
+            clockChoices[i] = view.findViewById(CLOCK_IDS[i]);
+            clockChoices[i].setOnClickListener(v -> {
+                choices.edit().putString(Config.CLOCK_FORMAT_KEY, value).apply();
+                changed();
+                refresh();
+            });
+        }
+        weatherCityChoice.setOnClickListener(v -> askWeatherCity());
+        // 手机扫码管理：复用影视源页的二维码组件，页面离开时只注销监听、不关常驻服务。
+        new SourceScanView(a, view, this::refresh);
+
+        TextView version = view.findViewById(R.id.aboutVersionText);
+        try {
+            android.content.pm.PackageInfo info = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            version.setText(a.getString(R.string.about_version_fmt,
+                    info.versionName == null ? "" : info.versionName, info.versionCode));
+        } catch (PackageManager.NameNotFoundException ignored) {
+            version.setText("");
+        }
+        selectPage(0);
         refresh();
     }
 
-    /** 抽屉滑入后再把焦点交给第一个可选项。 */
+    /** 左侧分类栏：选中态与右侧选项共用 settings_choice_bg，右键进入右侧内容。 */
+    private void buildNav() {
+        LinearLayout nav = view.findViewById(R.id.settingsNav);
+        for (int i = 0; i < NAV_LABELS.length; i++) {
+            final int index = i;
+            TextView item = new TextView(a);
+            item.setText(NAV_LABELS[i]);
+            item.setTextColor(0xFFFFFFFF);
+            item.setTextSize(16);
+            item.setGravity(Gravity.CENTER_VERTICAL);
+            item.setPadding(dp(14), dp(14), dp(10), dp(14));
+            item.setBackgroundResource(R.drawable.settings_choice_bg);
+            item.setFocusable(true);
+            item.setClickable(true);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            lp.bottomMargin = dp(8);
+            item.setLayoutParams(lp);
+            item.setOnClickListener(v -> selectPage(index));
+            item.setOnKeyListener((v, keyCode, event) -> {
+                if (event.getAction() != KeyEvent.ACTION_DOWN) return false;
+                if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                        || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                        || keyCode == KeyEvent.KEYCODE_ENTER) {
+                    selectPage(index);
+                    focusFirstInPage();
+                    return true;
+                }
+                return false;
+            });
+            navItems[i] = item;
+            nav.addView(item);
+        }
+    }
+
+    private void selectPage(int index) {
+        selectedPage = index;
+        for (int i = 0; i < navItems.length; i++) navItems[i].setSelected(i == index);
+        for (int i = 0; i < PAGES.length; i++) view.findViewById(PAGES[i]).setVisibility(i == index ? View.VISIBLE : View.GONE);
+        if (settingsScroll != null) settingsScroll.scrollTo(0, 0);
+        wireBackToNav(view.findViewById(PAGES[index]));
+    }
+
+    private void focusFirstInPage() {
+        View page = view.findViewById(PAGES[selectedPage]);
+        View first = firstClickable(page);
+        if (first != null) first.requestFocus();
+        else navItems[selectedPage].requestFocus();
+    }
+
+    private static View firstClickable(View v) {
+        if (v == null || v.getVisibility() != View.VISIBLE) return null;
+        if (v.isFocusable() && v.isClickable()) return v;
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                View found = firstClickable(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** 内容区最左列按左键回到当前分类按钮，其余位置交回系统焦点搜索（横向选项可正常左右切换）。 */
+    private void wireBackToNav(View v) {
+        if (v == null || !(v instanceof ViewGroup)) return;
+        ViewGroup group = (ViewGroup) v;
+        boolean horizontal = group instanceof LinearLayout
+                && ((LinearLayout) group).getOrientation() == LinearLayout.HORIZONTAL;
+        boolean wiredFirst = false;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            View child = group.getChildAt(i);
+            if (child.isFocusable() && child.isClickable()) {
+                if (!horizontal || !wiredFirst) {
+                    final View target = child;
+                    target.setOnKeyListener((view1, keyCode, event) -> {
+                        if (event.getAction() == KeyEvent.ACTION_DOWN
+                                && keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                            navItems[selectedPage].requestFocus();
+                            return true;
+                        }
+                        return false;
+                    });
+                    wiredFirst = true;
+                }
+            } else {
+                wireBackToNav(child);
+            }
+        }
+    }
+
+    private boolean currentToggle(int index, Config config) {
+        String key = TOGGLE_KEYS[index];
+        if (!choices.contains(key)) {
+            switch (index) {
+                case 0: return config.wallpaperFilter.enabled;
+                case 1: return config.dockShowNames;
+                case 2: return config.weatherThemeLink;
+                case 3: return config.weatherEffects;
+                default: return config.weatherWallpaperLink;
+            }
+        }
+        return choices.getBoolean(key, true);
+    }
+
+    private void askWeatherCity() {
+        EditText field = new EditText(a);
+        field.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
+        field.setSingleLine(true);
+        field.setText(HomeWeather.readCity(a));
+        field.setHint("101010100");
+        new android.app.AlertDialog.Builder(a)
+                .setTitle(R.string.weather_city_label)
+                .setMessage("输入 itboy 天气 9 位城市编码（如北京 101010100）")
+                .setView(field)
+                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                    String code = field.getText().toString().trim();
+                    if (!code.matches("\\d{9}")) {
+                        Toast.makeText(a, R.string.weather_city_invalid, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    File dir = Config.dir(a);
+                    if (dir == null) return;
+                    try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "weather.txt"))) {
+                        out.write(code.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    } catch (Exception ignored) {
+                        Toast.makeText(a, "城市保存失败", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    Toast.makeText(a, a.getString(R.string.weather_city_updated, code), Toast.LENGTH_SHORT).show();
+                    host.reloadHomeWeather();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    /** 恢复电视端设置：只清本机偏好，不动主题文件与影视源。 */
+    private void resetOnTvChoices() {
+        SharedPreferences.Editor editor = choices.edit();
+        for (String key : TOGGLE_KEYS) editor.remove(key);
+        editor.remove(Config.DOCK_COUNT_KEY).remove(Config.DOCK_OPACITY_KEY)
+                .remove(Config.CLOCK_FORMAT_KEY).remove(Config.WALLPAPER_INTERVAL_KEY)
+                .remove(Config.WALLPAPER_CHOICE_KEY).remove(Config.WALLPAPER_VIDEO_KEY)
+                .remove(Config.WALLPAPER_FETCH_LIMIT_KEY).remove(NetInfo.SHOW_IP_KEY);
+        editor.apply();
+        Toast.makeText(a, R.string.settings_reset_done, Toast.LENGTH_SHORT).show();
+        changed();
+        refresh();
+    }
+
+    /** 抽屉滑入后再把焦点交给左侧第一个分类，和 HaloTV 一致。 */
     void focusFirst(Config config) {
-        if (appCountChoices[0] != null) appCountChoices[0].requestFocus();
+        if (navItems[0] != null) navItems[0].requestFocus();
     }
 
     /**
@@ -336,13 +592,37 @@ final class SettingsController {
     private void refresh() {
         Config current = Config.load(a);
         dockOpacity = current.dockOpacity;
-        showIpChoice.setSelected(a.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
-                .getBoolean(NetInfo.SHOW_IP_KEY, false));
+        boolean showIp = choices.getBoolean(NetInfo.SHOW_IP_KEY, false);
+        showIpChoice.setSelected(showIp);
+        showIpChoice.setText(a.getString(R.string.show_ip) + "  ·  "
+                + a.getString(showIp ? R.string.settings_on : R.string.settings_off));
         for (int i = 0; i < opacityChoices.length; i++)
             opacityChoices[i].setSelected(dockOpacity == DOCK_OPACITIES[i]);
         int dockCount = current.dockCount;
         for (int i = 0; i < appCountChoices.length; i++)
             appCountChoices[i].setSelected(dockCount == i + 3);
+        int fetchLimit = choices.getInt(Config.WALLPAPER_FETCH_LIMIT_KEY, current.wallpaperFilter.limit);
+        for (int i = 0; i < fetchLimitChoices.length; i++)
+            fetchLimitChoices[i].setSelected(fetchLimit == FETCH_LIMITS[i]);
+        String clock = choices.getString(Config.CLOCK_FORMAT_KEY, current.clockFormat);
+        for (int i = 0; i < clockChoices.length; i++)
+            clockChoices[i].setSelected(CLOCK_VALUES[i].equals(clock));
+        for (int i = 0; i < toggleRows.length; i++) {
+            boolean on = currentToggle(i, current);
+            toggleRows[i].setSelected(on);
+            toggleRows[i].setText(a.getString(TOGGLE_LABELS[i]) + "  ·  "
+                    + a.getString(on ? R.string.settings_on : R.string.settings_off));
+        }
+        if (weatherCityChoice != null) {
+            weatherCityChoice.setText(a.getString(R.string.weather_city_label) + "  ·  "
+                    + HomeWeather.readCity(a));
+        }
+        if (filmCurrentText != null) {
+            String vod = FilmSourceSwitcher.currentName(a);
+            String live = FilmSourceSwitcher.currentLiveName(a);
+            filmCurrentText.setText(a.getString(R.string.film_current_fmt,
+                    vod == null ? "—" : vod, live == null ? "—" : live));
+        }
         wallpaperInterval = choices.getInt(Config.WALLPAPER_INTERVAL_KEY, 0);
         renderWallpaperInline();
         List<File> favourites = WallpaperFavorites.files(a);
@@ -351,6 +631,7 @@ final class SettingsController {
         wallpaperFavoritesText.setText(
                 a.getString(R.string.wallpaper_favorites_state, favourites.size() + clips.size()));
         renderFavourites(favourites, clips);
+        wireBackToNav(view.findViewById(PAGES[selectedPage]));
     }
 
     /** 收藏直接平铺成缩略图：静态图用画面本身，动态片用抽取的首帧；没有收藏时这一块就是空的。 */

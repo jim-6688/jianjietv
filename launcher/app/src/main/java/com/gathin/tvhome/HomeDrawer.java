@@ -87,6 +87,23 @@ final class HomeDrawer implements SettingsController.Host, FilmSourcesPanel.Host
         host.startActivity(SystemSettings.intent(host, Settings.ACTION_SETTINGS));
     }
 
+    @Override
+    public void openAppLibrary() {
+        close();
+        host.onLibraryRequested();
+    }
+
+    @Override
+    public void openHistory() {
+        close();
+        host.openHistoryFromDrawer();
+    }
+
+    @Override
+    public void reloadHomeWeather() {
+        host.reloadHomeWeather();
+    }
+
     /** SettingsController / FilmSourcesPanel 都用它收起最上面一层。 */
     @Override
     public void close() {

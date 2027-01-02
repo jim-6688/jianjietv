@@ -131,6 +131,16 @@
             </FrameLayout>
 
             <FrameLayout
+                android:id="@+id/btnMaintenance"
+                style="@style/FeatureCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp">
+
+                <include layout="@layout/row_feature" />
+            </FrameLayout>
+
+            <FrameLayout
                 android:id="@+id/btnRemote"
                 style="@style/FeatureCard"
                 android:layout_width="match_parent"
@@ -227,7 +237,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
-                android:text="v0.1 · 纯本地运行，不上传任何数据"
+                android:text="v0.2 · 纯本地运行，不上传任何数据"
                 android:textSize="12sp"
                 android:textColor="@color/on_surface_variant" />
         </LinearLayout>

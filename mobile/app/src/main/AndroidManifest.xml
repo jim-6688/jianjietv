@@ -22,6 +22,7 @@
         <activity android:name=".BrandGuideActivity" />
         <activity android:name=".ScanActivity" />
         <activity android:name=".SetupActivity" />
+        <activity android:name=".MaintenanceActivity" />
         <activity android:name=".RemoteActivity" />
         <activity android:name=".AppManagerActivity" />
         <activity android:name=".SourcesActivity" />

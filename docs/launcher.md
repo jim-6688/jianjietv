@@ -59,19 +59,36 @@ Click **Settings** for the TV's own settings. Hold OK on it for its menu:
 - **Restart…** while `HomeKeyService` runs, which opens the system power menu (a launcher may not
   restart the TV itself).
 
-The launcher's own page has these rows, top to bottom:
+The launcher's own settings use a two-pane layout (a vertical category rail on the left, one category's
+rows on the right), modelled on HaloTV's settings: **Appearance**, **Apps & Dock**, **Film & Live**,
+**Time & Weather**, **Remote & Inputs**, **Phone connection**, and **About & Support**. Press Right on a
+category to enter its rows; press Left from the leftmost column to go back to the rail. The rows across
+those categories are:
 
 - **Show internal &amp; external IP** prints the LAN and WAN IP lines in the top bar. Off by default, when
   the bar shows the broadband ISP name (read from the public-IP echo service) and the connection type
-  instead.
-- **Signal source** opens the TV's HDMI/tuner input picker, the same page the remote's input key shows.
+  instead (Remote & Inputs).
+- **Signal source** opens the TV's HDMI/tuner input picker, the same page the remote's input key shows
+  (Remote & Inputs).
 - **Film sources** opens the source list in the same drawer: pick a source for the film app, or scan the
   QR code with a phone on the same Wi-Fi to switch it or add a custom URL. A `.py` uploaded from the
   phone is a config source in its own right: it goes **above every built-in source** (newest upload
   first) and Home switches to it automatically. The small LAN server stays up for the whole Home
-  process, so that address still works after the drawer is closed.
+  process, so that address still works after the drawer is closed (Film & Live). **History** opens the
+  playback history page in the same way as the top-bar clock button.
 - **System settings** opens the TV's own settings app (the same page the menu's **TV system settings**
-  row opens).
+  row opens; About & Support).
+- **Filter fetched wallpapers** toggles the `WallpaperFilter` gate on online wallpaper/video fetching,
+  with **New wallpapers per fetch** set to 3, 6 or 10 (Appearance).
+- **Show app names** toggles `dock_show_names`; **Open app library** closes the drawer and opens the app
+  library for sorting, renaming, hiding and adding apps to the dock (Apps & Dock).
+- **Clock format** picks 12, 24 or **System**; **Weather city** takes a 9-digit itboy city code;
+  **Weather theme colours**, **Weather particle effects** and **Match wallpapers to weather** toggle the
+  weather-linked palette, particle layer and weather keyword preference (Time & Weather).
+- **Open phone management page** shows the QR code and LAN URL for the phone's source/upload page
+  (Phone connection).
+- **Reset on-TV settings** clears only the on-TV choices, leaving themes and film sources untouched
+  (About & Support).
 
 The rest of the picture, wallpaper and clock choices live in the settings drawer and the theme instead:
 

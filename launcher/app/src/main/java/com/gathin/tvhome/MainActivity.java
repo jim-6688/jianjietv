@@ -186,7 +186,26 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         // 壁纸要能实时切换静态/动态；update() 只刷静态图，reconfigure 才处理视频层。
         if (wallpaperPlayer != null) wallpaperPlayer.reconfigure(this, cfg);
+        // 分类设置里切换天气配色 / 粒子效果 / 天气壁纸联动时立即生效，不必等半小时刷新。
+        if (previous == null || previous.weatherThemeLink != cfg.weatherThemeLink
+                || previous.weatherEffects != cfg.weatherEffects
+                || previous.weatherWallpaperLink != cfg.weatherWallpaperLink) {
+            String condition = lastWeatherCondition != null
+                    ? lastWeatherCondition : WeatherPalette.savedCondition(this);
+            applyWeatherTheme(condition);
+        }
         updateFavoriteButton();
+    }
+
+    /** 设置抽屉「播放历史」入口：和顶栏时钟按钮走同一个历史页。 */
+    void openHistoryFromDrawer() {
+        if (homeTabs != null) homeTabs.openHistory();
+    }
+
+    /** 设置抽屉改了天气城市后立刻重取实况。 */
+    void reloadHomeWeather() {
+        weatherFetching = false;
+        loadHomeWeather();
     }
     /** Idle time on Home before ClockActivity; 0 is off (config.xml, home_idle_clock_minutes). */
     private long idleClockMs;
@@ -579,6 +598,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // config.xml, overlaid by config.json from a pushed theme (see Config and tools/theme.sh).
         cfg = Config.load(this);
         // 上传的 py 就是影视 App 的配置源地址：小服务随桌面进程常驻，设置页关掉也不能让地址 404。
+        ConfigServer.setWallpaperUploadedListener(() -> applySettingsLive());
         ConfigServer.start(this, null);
         homeAppKeys = RemoteKeys.parseAppKeys(cfg.appKeys);
         clockFormat = cfg.clockFormat;

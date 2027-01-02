@@ -47,9 +47,15 @@ final class WallpaperFilter {
         final int minLongEdge;
         final int minShortEdge;
         final String weatherKeyword;
+        final boolean enabled;
 
         Rules(int limit, List<String> allowHosts, List<String> excludeHosts, List<String> keywords,
               int minLongEdge, int minShortEdge, String weatherKeyword) {
+            this(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge, weatherKeyword, true);
+        }
+
+        Rules(int limit, List<String> allowHosts, List<String> excludeHosts, List<String> keywords,
+              int minLongEdge, int minShortEdge, String weatherKeyword, boolean enabled) {
             this.limit = Math.max(1, Math.min(20, limit));
             this.allowHosts = allowHosts;
             this.excludeHosts = excludeHosts;
@@ -57,6 +63,7 @@ final class WallpaperFilter {
             this.minLongEdge = minLongEdge;
             this.minShortEdge = minShortEdge;
             this.weatherKeyword = weatherKeyword;
+            this.enabled = enabled;
         }
 
         static Rules defaults() {
@@ -65,7 +72,8 @@ final class WallpaperFilter {
         }
 
         Rules withWeatherKeyword(String keyword) {
-            return new Rules(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge, keyword);
+            return new Rules(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge,
+                    keyword, enabled);
         }
 
         boolean hostAllowed(String host) {
@@ -161,7 +169,13 @@ final class WallpaperFilter {
             } catch (Exception ex) {
                 continue;
             }
-            if (host == null || host.isEmpty() || !rules.hostAllowed(host)) continue;
+            if (host == null || host.isEmpty()) continue;
+            if (!rules.enabled) {
+                // 用户关闭筛选时只保留 http(s) 直链与条数上限，不再做域名/扩展名/关键词限制。
+                out.add(new Entry(url, e.meta));
+                continue;
+            }
+            if (!rules.hostAllowed(host)) continue;
             if (path == null || path.isEmpty()) continue;
             String lower = path.toLowerCase(Locale.ROOT);
             boolean extOk = still

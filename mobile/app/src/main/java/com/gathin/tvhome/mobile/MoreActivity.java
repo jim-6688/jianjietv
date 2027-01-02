@@ -12,7 +12,7 @@ public class MoreActivity extends ToolActivity {
 
     @Override
     protected String initialStatus() {
-        return "7 项功能进度：已完成 1/2/3/6，4/5/7 本轮接入";
+        return "8 项功能：1–7 已实现，新增「电视维护」对齐手机助手";
     }
 
     @Override
@@ -24,6 +24,7 @@ public class MoreActivity extends ToolActivity {
         done("5 · TV 数据源", "直接对接电视配置服务：切源 / 上传 py，回显当前源。", SourcesActivity.class);
         done("6 · TV 遥控器", "方向/确认/返回/主页/菜单/音量/最近/电源；应用快捷键按品牌自动选专属键码。", RemoteActivity.class);
         done("7 · 配置同步到 TV", "编辑列数/dock/hidden/app_keys，生成 config.json 推到电视并重启桌面。", SyncActivity.class);
+        done("8 · 电视维护（手机助手）", "打开电视管理网页、上传照片当壁纸、检查守护与恢复原厂桌面、清理第三方后台、生成诊断报告。", MaintenanceActivity.class);
     }
 
     private void done(String title, String desc, Class<?> target) {

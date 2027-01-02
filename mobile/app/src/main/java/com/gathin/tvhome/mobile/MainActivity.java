@@ -26,6 +26,8 @@ public class MainActivity extends Activity {
                 "局域网自动发现 ADB 设备");
         setFeature(R.id.btnSetup, R.drawable.ic_download, "安装 TV 版并守护",
                 "推送安装并设为默认桌面");
+        setFeature(R.id.btnMaintenance, R.drawable.ic_shield, "电视维护",
+                "管理网页 / 上传壁纸 / 守护与诊断");
         setFeature(R.id.btnRemote, R.drawable.ic_remote, "TV 遥控器",
                 "方向 / 确认 / 音量，按品牌自动选键码");
         setFeature(R.id.btnApps, R.drawable.ic_apps, "TV 软件管理",
@@ -40,6 +42,7 @@ public class MainActivity extends Activity {
         open(R.id.btnBrand, BrandGuideActivity.class);
         open(R.id.btnScan, ScanActivity.class);
         open(R.id.btnSetup, SetupActivity.class);
+        open(R.id.btnMaintenance, MaintenanceActivity.class);
         open(R.id.btnRemote, RemoteActivity.class);
         open(R.id.btnApps, AppManagerActivity.class);
         open(R.id.btnSources, SourcesActivity.class);

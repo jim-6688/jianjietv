@@ -64,4 +64,19 @@ public final class LauncherSettingsActivity extends Activity implements Settings
     public void openSystemSettings() {
         startActivity(SystemSettings.intent(this, Settings.ACTION_SETTINGS));
     }
+
+    @Override
+    public void openAppLibrary() {
+        android.widget.Toast.makeText(this, "请在桌面打开应用库", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void openHistory() {
+        android.widget.Toast.makeText(this, "请在桌面顶栏打开播放历史", android.widget.Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public void reloadHomeWeather() {
+        // 兼容入口没有首页天气视图；回到桌面时会按新城市刷新。
+    }
 }
