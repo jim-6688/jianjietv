@@ -23,7 +23,7 @@ This fork keeps the upstream tools, tested model lists and translations, and add
 | Added in this fork | What it does |
 |---|---|
 | **Looping video wallpapers** | A few seconds of silent Aerial footage streamed from Apple's CDN (media3 ExoPlayer), with a built-in manifest; switch back to stills at any time |
-| **Still wallpapers** | Apple macOS stills by default, 360 wallpapers as fallback; timed / shuffled / sequential rotation with a download cache |
+| **Still wallpapers** | Apple macOS stills by default, Bing daily wallpapers as fallback; timed / shuffled / sequential rotation with a download cache |
 | **Wallpaper favourites** | A ★ button on the home screen saves the current wallpaper; pin any favourite, or rotate favourites only, from Settings |
 | **Home screen** | Liquid-glass Dock, adjustable radius and padding, always-visible app names, weather and clock cards |
 | **Phone companion app** | Push the TV APK from an Android phone with package / versionCode / signature checks before install, plus an ADB connection self-test |
@@ -73,7 +73,7 @@ before touching anything you might use.
 |---|---|
 | **A computer** | Use the prompt with a coding assistant: the three steps below. |
 | **A computer, no coding assistant** | Run the three steps yourself: the commands are in [Doing it by hand](#doing-it-by-hand). |
-| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-4.6.1-release.apk`](releases/tvhome-4.6.1-release.apk), `adb install releases/tvhome-4.6.1-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
+| **No build environment at all** | Install the ready-made launcher shipped with this fork: [`releases/tvhome-4.7-release.apk`](releases/tvhome-4.7-release.apk), `adb install releases/tvhome-4.7-release.apk`, then make it Home. The two other APKs in `releases/` (video app and boot guard) install the same way. |
 | **Only an Android phone** | Use the community-built [Clean Your TV app](https://cleanyour.tv/app) by [@udhaykumarbala](https://github.com/udhaykumarbala): connect, analyse, clean, in about five minutes. No laptop, no coding agent. |
 
 The three steps below are written for a coding assistant: the computer needs to be on the same Wi-Fi as

@@ -81,9 +81,9 @@
     <string name="wallpaper_interval_1h">1 hour</string>
     <string name="wallpaper_interval_1d">1 day</string>
     <string name="wallpaper_interval_theme">Theme</string>
-    <string name="wallpaper_interval_needs_pictures">Nothing to rotate yet: turn on 360 wallpapers, or use a theme with a wallpapers/ folder.</string>
-    <string name="wallpaper_360">360 wallpapers (live)</string>
-    <string name="wallpaper_360_state">360 wallpapers: %1$s</string>
+    <string name="wallpaper_interval_needs_pictures">Nothing to rotate yet: turn on Bing daily wallpapers, or use a theme with a wallpapers/ folder.</string>
+    <string name="wallpaper_bing">Bing daily wallpapers (live)</string>
+    <string name="wallpaper_bing_state">Bing daily wallpapers: %1$s</string>
     <string name="film_sources">Film sources</string>
     <string name="system_settings">System settings</string>
     <string name="show_ip">Show internal &amp; external IP</string>

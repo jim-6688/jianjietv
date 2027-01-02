@@ -1,7 +1,7 @@
 {
-  "version_name": "4.6.1",
-  "version_code": 27,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.6.1-release.apk",
-  "sha256": "c65548ea40a4c6f345f526299782d622e33747dedc31b06009e4850bc7764263",
-  "notes": "修正遥控快捷键设置说明文案；4.6 含通用音乐灵动岛（韵栖优先适配）、遥控应用快捷键、可编辑控制中心、外观明暗与手机端本地视频壁纸管理"
+  "version_name": "4.7",
+  "version_code": 28,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.7-release.apk",
+  "sha256": "6231eaca9bd4f8c07d2c3ac0a16ee8cbd7240c09751af8dc8a24f89b2a367dfc",
+  "notes": "在线静态壁纸源由 360 换为 Bing 每日壁纸归档（Apple 静态源保留），沿用统一获取筛选与缓存兜底"
 }

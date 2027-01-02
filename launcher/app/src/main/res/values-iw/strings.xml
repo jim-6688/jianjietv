@@ -128,8 +128,8 @@
     <string name="wallpaper_interval_1h">שעה</string>
     <string name="wallpaper_interval_1d">יום</string>
     <string name="wallpaper_interval_theme">לפי ערכת הנושא</string>
-    <string name="wallpaper_360">טפטים 360 (חי)</string>
-    <string name="wallpaper_360_state">טפטים 360: %1$s</string>
+    <string name="wallpaper_bing">טפטים יומיים של Bing (חי)</string>
+    <string name="wallpaper_bing_state">טפטים יומיים של Bing: %1$s</string>
     <string name="wallpaper_refresh">רענון הטפט</string>
     <string name="wallpaper_refreshing">מרענן את הטפט…</string>
     <string name="film_sources">מקורות לסרטים</string>

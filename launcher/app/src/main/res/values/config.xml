@@ -403,7 +403,7 @@
     <!-- Apple still wallpapers: the default picture source. A curated list of Apple macOS landscape
          wallpapers (assets/apple_stills.json) is downloaded onto local storage at runtime and rotated
          like the theme's wallpapers folder. When the collection is empty or unreachable, the local
-         360 cache takes over as the fallback. On by default; a theme can set
+         Bing daily wallpaper cache takes over as the fallback. On by default; a theme can set
          "wallpaper_stills_enabled": false or point wallpaper_stills_manifest at a remote
          {"images":[{"url":...}]} manifest URL. -->
     <bool name="wallpaper_stills_enabled">true</bool>

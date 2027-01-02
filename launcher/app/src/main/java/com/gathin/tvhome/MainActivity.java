@@ -694,7 +694,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
                 WallpaperStills.fetchIfNeeded(MainActivity.this, cfg.wallpaperStillsManifest,
                         MainActivity.this::refreshStills);
             }
-            if (Wallpaper360.enabled(MainActivity.this)) Wallpaper360.fetchIfNeeded(MainActivity.this);
+            if (WallpaperBing.enabled(MainActivity.this)) WallpaperBing.fetchIfNeeded(MainActivity.this);
             scheduleWallpaperTick();
         }
     };
@@ -1469,15 +1469,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky.update();
         wallpaperPlayer.start();
         updateFavoriteButton();
-        // Apple stills are the default picture source; 360's local cache is the fallback. Fetch both
+        // Apple stills are the default picture source; Bing's local cache is the fallback. Fetch both
         // in the background, then swap the rotation's collection in once the pictures land.
         if (cfg != null && cfg.wallpaperStillsEnabled && !cfg.wallpaperVideoEnabled) {
             WallpaperStills.fetchIfNeeded(this, cfg.wallpaperStillsManifest, this::refreshStills);
-            // Only warm 360 while Apple's set is still empty: no point hitting its API every resume.
-            if (WallpaperStills.files(this).isEmpty()) Wallpaper360.warmCache(this);
+            // Only warm Bing while Apple's set is still empty: no point hitting the archive every resume.
+            if (WallpaperStills.files(this).isEmpty()) WallpaperBing.warmCache(this);
         }
-        // 360 wallpapers: top up / refresh the local collection when Home comes back into view.
-        if (Wallpaper360.enabled(this)) Wallpaper360.fetchIfNeeded(this);
+        // Bing daily wallpapers: top up / refresh the local collection when Home comes back into view.
+        if (WallpaperBing.enabled(this)) WallpaperBing.fetchIfNeeded(this);
         handler.postDelayed(minuteTick, msToNextMinute());
         scheduleWallpaperTick();
         if (festive && lamp != null) {
@@ -1502,8 +1502,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /**
      * After a background still-wallpaper fetch, point the rotation at the freshest on-disk source:
-     * Apple's pictures first, 360's local cache if Apple has none yet. An explicit on-TV wallpaper
-     * pick, the 360 switch, or video wallpaper all keep their own choice.
+     * Apple's pictures first, Bing's local cache if Apple has none yet. An explicit on-TV wallpaper
+     * pick, the Bing switch, or video wallpaper all keep their own choice.
      */
     private void refreshStills() {
         if (isFinishing() || isDestroyed() || wallpaperPlayer == null || cfg == null) return;
@@ -1514,9 +1514,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         SharedPreferences choices = getSharedPreferences(Config.SETTINGS_NAME, MODE_PRIVATE);
         if (choices.getString(Config.WALLPAPER_CHOICE_KEY, null) != null) return;
-        if (Wallpaper360.enabled(this)) return;
+        if (WallpaperBing.enabled(this)) return;
         List<File> source = WallpaperStills.files(this);
-        if (source.isEmpty()) source = Wallpaper360.files(this);
+        if (source.isEmpty()) source = WallpaperBing.files(this);
         if (source.isEmpty()) return;
         wallpaperPlayer.setFiles(source);
     }

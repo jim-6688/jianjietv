@@ -933,21 +933,21 @@ final class Config {
             wallpaper = chosen.isEmpty() ? null : chosen.get(0);
             wallpaperEnabled = !chosen.isEmpty();
         }
-        // Wallpaper source priority: Apple stills are the default, 360 is the fallback. The on-TV 360
-        // switch still wins when the user turns it on explicitly, and an explicit on-TV wallpaper pick
-        // beats any automatic source. The 360 fallback only uses pictures already on disk; warmCache()
-        // tops that cache up in the background so it is ready when the Apple source is unreachable.
+        // Wallpaper source priority: Apple stills are the default, Bing daily wallpapers are the fallback.
+        // The on-TV Bing switch still wins when the user turns it on explicitly, and an explicit on-TV
+        // wallpaper pick beats any automatic source. The Bing fallback only uses pictures already on disk;
+        // warmCache() tops that cache up in the background so it is ready when Apple is unreachable.
         List<File> appleStills = wallpaperStillsEnabled ? WallpaperStills.files(ctx) : Collections.emptyList();
-        List<File> threeSixty = Wallpaper360.files(ctx);
-        boolean explicit360 = choices.getBoolean(Wallpaper360.PREF_KEY, false);
+        List<File> bingWallpapers = WallpaperBing.files(ctx);
+        boolean explicitBing = WallpaperBing.enabled(ctx);
         boolean pickedOnTv = wallpaperChoice != null;
         List<File> source = null;
-        if (explicit360) {
-            if (!threeSixty.isEmpty()) source = threeSixty;
+        if (explicitBing) {
+            if (!bingWallpapers.isEmpty()) source = bingWallpapers;
             else if (!appleStills.isEmpty()) source = appleStills;
         } else if (!pickedOnTv) {
             if (!appleStills.isEmpty()) source = appleStills;
-            else if (!threeSixty.isEmpty()) source = threeSixty;
+            else if (!bingWallpapers.isEmpty()) source = bingWallpapers;
         }
         if (source != null) {
             wallpapers.clear();
@@ -957,7 +957,7 @@ final class Config {
             rotationMinutes = Math.max(rotationMinutes, 10);
             wallpaperOrder = WallpaperRotation.ORDER_SHUFFLE;
             // SkyView (the weather photo layer) is painted over the wallpaper; leave it on and neither
-            // Apple's nor 360's pictures would be visible at all.
+            // Apple's nor Bing's pictures would be visible at all.
             skyIntensity = 0;
         }
         // Favourites are an explicit on-TV choice and outrank every automatic source: either one

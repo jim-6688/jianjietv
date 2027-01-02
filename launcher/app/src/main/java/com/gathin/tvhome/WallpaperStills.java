@@ -24,9 +24,9 @@ import java.util.concurrent.Executors;
 /**
  * Apple still-wallpaper source (option 1 from the wallpaper discussion): a manifest of remote Apple desktop
  * picture URLs is downloaded onto local storage at runtime and rotated by {@link WallpaperPlayer}, exactly like
- * {@link Wallpaper360} does for 360's pictures. The manifest either ships with the app (assets/apple_stills.json,
+ * {@link WallpaperBing} does for Bing's daily pictures. The manifest either ships with the app (assets/apple_stills.json,
  * a curated set of Apple's macOS landscape wallpapers) or is a remote JSON the TV fetches at runtime, so the
- * same "online picture directory" idea copies over cleanly. 360 stays the fallback (Wallpaper360) when this
+ * same "online picture directory" idea copies over cleanly. Bing stays the fallback (WallpaperBing) when this
  * collection is empty or unreachable.
  *
  * <p>The collection lives in {@code <external-files>/applestills/} and is read with the same filter as the

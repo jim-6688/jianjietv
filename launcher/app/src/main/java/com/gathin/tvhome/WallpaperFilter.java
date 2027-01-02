@@ -76,6 +76,20 @@ final class WallpaperFilter {
                     keyword, enabled);
         }
 
+        /**
+         * Trust one built-in source host when the user has not configured an explicit host allow-list.
+         * Some CDNs serve direct image files from query URLs without a file extension in the path;
+         * trusting the host lets those through the extension check while keeping excludeHosts and
+         * the byte-level image check intact.
+         */
+        Rules trusting(String host) {
+            if (!allowHosts.isEmpty()) return this;
+            List<String> allow = new ArrayList<>();
+            allow.add(host);
+            return new Rules(limit, allow, excludeHosts, keywords, minLongEdge, minShortEdge,
+                    weatherKeyword, enabled);
+        }
+
         boolean hostAllowed(String host) {
             String h = host.toLowerCase(Locale.ROOT);
             for (String bad : excludeHosts) {

@@ -144,8 +144,9 @@ The rest of the picture, wallpaper and clock choices live in the settings drawer
   **24 hours**; a theme can set `wallpaper_rotation_minutes` instead. Rotation is scheduled against an
   absolute wall-clock deadline shared with the clock screensaver, so a delayed tick, Home being covered
   or the TV sleeping does not accumulate drift.
-- **360 wallpapers (live)** on or off, and **Refresh wallpaper**, which changes the picture now and fetches
-  a fresh batch. Apple stills, 360 and remote manifests all apply the same URL-level filter before
+- **Bing daily wallpapers (live)** on or off, and **Refresh wallpaper**, which changes the picture now and fetches
+  a fresh batch from the public Bing wallpaper archive (`ygnstudio/bing_wallpaper_archive`, sourced from Bing's
+  HPImageArchive). Apple stills, Bing and remote manifests all apply the same URL-level filter before
   downloading (direct http(s) media links, host allow/deny lists, keywords, weather category), cap new
   additions per pass with **New wallpapers per fetch**, and throttle acquisition to the rotation cadence.
   Shuffled stills avoid recently shown pictures; video clips advance in order, skip a failed URL before
@@ -159,7 +160,7 @@ The rest of the picture, wallpaper and clock choices live in the settings drawer
   while that picture is saved. Video wallpaper has no still to save.
 - **Wallpaper favourites** opens the saved pictures: pick one to hold it on screen, long-press one to
   remove it, or turn on **Favourites only** to rotate through the saved pictures alone. Either choice
-  outranks the theme, the Apple stills and 360, and **Follow theme** clears both.
+  outranks the theme, the Apple stills and Bing, and **Follow theme** clears both.
 - **Films** (top-bar pill) opens the content page, a full-screen wall of real posters from Douban's public
   subject collections (`movie_showing`, `tv_hot`, `tv_animation`, …), cached per collection. Cards show the
   Douban title, subtitle/rating and cover. Tapping a card passes the **title**, not the category, to
