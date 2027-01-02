@@ -377,6 +377,14 @@
                         android:letterSpacing="0.01"
                         android:includeFontPadding="false"
                         android:importantForAccessibility="no" />
+
+                    <!-- 通用音乐灵动岛：跟随时钟，读 MediaSession 快照（韵栖优先），有曲目才显示。 -->
+                    <com.gathin.tvhome.MusicIslandView
+                        android:id="@+id/musicIsland"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <!-- Shown only when show_stats is on. Under the text row, so the top buttons stay level with the

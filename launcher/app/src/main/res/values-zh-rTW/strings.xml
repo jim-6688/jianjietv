@@ -125,4 +125,18 @@
     <string name="film_ops_switch_ok">已切換到 %1$s</string>
     <string name="film_ops_switch_fail">切換失敗，請確認領先影視可用</string>
     <string name="film_ops_empty">暫無源</string>
+    <!-- 4.6：音樂靈動島、外觀模式、可編輯控制中心與遙控快捷鍵 -->
+    <string name="music_island_label">音樂靈動島（通用媒體工作階段）</string>
+    <string name="appearance_mode_label">外觀模式</string>
+    <string name="control_edit_entries">編輯控制中心</string>
+    <string name="control_contrast_label">高對比焦點</string>
+    <string name="remote_shortcuts_label">遙控應用程式快捷鍵</string>
+    <string name="control_edit_at_least_one">至少保留一個快捷入口</string>
+    <string name="control_edit_move_up">上移</string>
+    <string name="control_edit_move_down">下移</string>
+    <string name="control_edit_reordered">快捷入口順序已更新</string>
+    <string name="music_island_permission_fmt">音樂靈動島需要通知監聽授權：%1$s</string>
+    <string name="remote_shortcut_bind_title">綁定遙控按鍵</string>
+    <string name="remote_shortcut_clear">清除該鍵綁定</string>
+    <string name="remote_shortcut_bound">%1$s → %2$s</string>
 </resources>

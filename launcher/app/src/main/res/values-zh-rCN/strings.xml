@@ -314,4 +314,18 @@
     <string name="diagnostics_copy">复制报告</string>
     <string name="diagnostics_copied">报告已复制（不含密码、Wi-Fi 名称与公网 IP）</string>
     <string name="diagnostics_hint">仅含本机设备信息，不含密码、Wi-Fi 名称与公网 IP。</string>
+    <!-- 4.6：音乐灵动岛、外观模式、可编辑控制中心与遥控快捷键 -->
+    <string name="music_island_label">音乐灵动岛（通用媒体会话）</string>
+    <string name="appearance_mode_label">外观模式</string>
+    <string name="control_edit_entries">编辑控制中心</string>
+    <string name="control_contrast_label">高对比度焦点</string>
+    <string name="remote_shortcuts_label">遥控应用快捷键</string>
+    <string name="control_edit_at_least_one">至少保留一个快捷入口</string>
+    <string name="control_edit_move_up">上移</string>
+    <string name="control_edit_move_down">下移</string>
+    <string name="control_edit_reordered">快捷入口顺序已更新</string>
+    <string name="music_island_permission_fmt">音乐灵动岛需要通知监听授权：%1$s</string>
+    <string name="remote_shortcut_bind_title">绑定遥控按键</string>
+    <string name="remote_shortcut_clear">清除该键绑定</string>
+    <string name="remote_shortcut_bound">%1$s → %2$s</string>
 </resources>

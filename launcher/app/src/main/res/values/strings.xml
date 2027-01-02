@@ -328,4 +328,18 @@
     <string name="diagnostics_copy">Copy report</string>
     <string name="diagnostics_copied">Report copied (no passwords, Wi-Fi names or public IPs)</string>
     <string name="diagnostics_hint">Local device information only; no passwords, Wi-Fi names or public IPs.</string>
+    <!-- 4.6: music island, appearance, editable control centre and remote shortcuts -->
+    <string name="music_island_label">Music island (MediaSession)</string>
+    <string name="appearance_mode_label">Appearance mode</string>
+    <string name="control_edit_entries">Edit control centre</string>
+    <string name="control_contrast_label">High-contrast focus</string>
+    <string name="remote_shortcuts_label">Remote app shortcuts</string>
+    <string name="control_edit_at_least_one">Keep at least one shortcut</string>
+    <string name="control_edit_move_up">Move up</string>
+    <string name="control_edit_move_down">Move down</string>
+    <string name="control_edit_reordered">Shortcut order updated</string>
+    <string name="music_island_permission_fmt">Music island needs notification listener access: %1$s</string>
+    <string name="remote_shortcut_bind_title">Bind a remote key</string>
+    <string name="remote_shortcut_clear">Clear binding</string>
+    <string name="remote_shortcut_bound">%1$s → %2$s</string>
 </resources>

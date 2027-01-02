@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Keys for View.setTag(int, Object) used by AppearanceMode when toggling light/dark panels. -->
+    <item name="appearance_original_text" type="id" />
+    <item name="appearance_original_tint" type="id" />
+</resources>

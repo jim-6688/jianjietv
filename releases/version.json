@@ -1,7 +1,7 @@
 {
-  "version_name": "4.5",
-  "version_code": 25,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.5-release.apk",
-  "sha256": "ffbd660ba229936639a4d72d7ea9c643981c4ed43706ccb656d12efed2a750f3",
-  "notes": "神奇效果选中描边、时间玻璃/磨砂双质感、同排循环、按键音效、低配降级、诊断页、应用找回与 U 盘提醒"
+  "version_name": "4.6",
+  "version_code": 26,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.6-release.apk",
+  "sha256": "62fecbc6ba1738fcf5d40a7bb2262f97bbcb40712d2d090934c7195d8b12b09b",
+  "notes": "通用音乐灵动岛（韵栖优先适配）、遥控应用快捷键、可编辑控制中心、外观明暗与手机端本地视频壁纸管理"
 }

@@ -263,6 +263,10 @@ final class ConfigServer {
                 tasksJson(out);
             } else if ("POST".equals(method) && path.equals("/api/tasks")) {
                 runTaskApi(out, FormBody.urlEncoded(body));
+            } else if ("GET".equals(method) && path.equals("/api/videos")) {
+                send(out, 200, "application/json; charset=utf-8", videosJson().toString());
+            } else if ("POST".equals(method) && path.equals("/api/videos/delete")) {
+                deleteVideoApi(out, FormBody.urlEncoded(body));
             } else if ("GET".equals(method) && path.startsWith("/py/")) {
                 servePy(out, path.substring(4));
             } else if ("GET".equals(method) && path.equals(FilmSourceAggregator.AGG_PATH)) {
@@ -370,6 +374,11 @@ final class ConfigServer {
             receiveWallpaper(out, part);
             return;
         }
+        if (lower.endsWith(".mp4") || lower.endsWith(".webm")
+                || lower.endsWith(".mkv") || lower.endsWith(".m4v")) {
+            receiveVideo(out, part);
+            return;
+        }
         File saved = FilmSources.savePy(app, part.name, part.data);
         if (saved == null) {
             send(out, 200, "text/html; charset=utf-8", page("保存失败，电视上可能没有空间。"));
@@ -426,6 +435,118 @@ final class ConfigServer {
             if (wallpaperUploaded != null) wallpaperUploaded.run();
         });
         send(out, 200, "text/html; charset=utf-8", page("已设为电视壁纸：" + target.getName()));
+    }
+
+    /** 手机上传本地视频：存到 files/videos/、加入收藏并设为当前动态壁纸。 */
+    private void receiveVideo(OutputStream out, FormBody.FilePart part) throws IOException {
+        final long max = 80L * 1024 * 1024;
+        if (part.data == null || part.data.length < 1024 || part.data.length > max) {
+            send(out, 200, "text/html; charset=utf-8", page(
+                    "视频不符合要求：需为 1KB 以上、80MB 以内的 mp4 / webm / mkv / m4v 文件。"));
+            return;
+        }
+        File dir = videoDir();
+        if (dir == null || (!dir.exists() && !dir.mkdirs())) {
+            send(out, 200, "text/html; charset=utf-8", page("电视上无法创建视频目录，上传已取消。"));
+            return;
+        }
+        StringBuilder safe = new StringBuilder();
+        for (char c : part.name.toCharArray()) {
+            if (Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_') safe.append(c);
+        }
+        String name = safe.toString();
+        if (name.length() < 5) name = "phone_video.mp4";
+        File target = new File(dir, name);
+        File tmp = new File(dir, name + ".part");
+        try (FileOutputStream fos = new FileOutputStream(tmp)) {
+            fos.write(part.data);
+        }
+        if (!tmp.renameTo(target)) {
+            tmp.delete();
+            send(out, 200, "text/html; charset=utf-8", page("视频保存失败，请重试。"));
+            return;
+        }
+        String url = videoUrl(target);
+        WallpaperFavorites.addVideo(app, url);
+        WallpaperFavorites.selectVideo(app, url);
+        notifyListener("手机上传了视频壁纸：" + target.getName());
+        main.post(() -> {
+            if (wallpaperUploaded != null) wallpaperUploaded.run();
+        });
+        send(out, 200, "text/html; charset=utf-8", page("已上传并设为动态壁纸：" + target.getName()));
+    }
+
+    private File videoDir() {
+        File base = Config.dir(app);
+        return base == null ? null : new File(base, "videos");
+    }
+
+    private static String videoUrl(File file) {
+        return "file://" + file.getAbsolutePath();
+    }
+
+    /** 已上传的本地视频（含是否在播），供手机端列表与删除。 */
+    private JSONObject videosJson() {
+        JSONObject result = new JSONObject();
+        JSONArray list = new JSONArray();
+        String pinned = WallpaperFavorites.selectedVideo(app);
+        try {
+            result.put("pinned", pinned);
+            File dir = videoDir();
+            if (dir != null && dir.isDirectory()) {
+                File[] files = dir.listFiles();
+                if (files != null) {
+                    java.util.Arrays.sort(files, Comparator.comparingLong(File::lastModified).reversed());
+                    for (File f : files) {
+                        if (!f.isFile() || f.getName().endsWith(".part")) continue;
+                        String url = videoUrl(f);
+                        JSONObject item = new JSONObject();
+                        item.put("name", f.getName());
+                        item.put("size", f.length());
+                        item.put("url", url);
+                        item.put("pinned", url.equals(pinned));
+                        list.put(item);
+                    }
+                }
+            }
+            result.put("videos", list);
+            result.put("ok", true);
+        } catch (Exception ignored) {
+        }
+        return result;
+    }
+
+    /** 删除手机上传的视频：先删文件，再清收藏与当前选中，避免通知桌面播放已删文件。 */
+    private void deleteVideoApi(OutputStream out, Map<String, String> form) {
+        String name = trim(form.get("name"));
+        boolean ok = false;
+        File dir = videoDir();
+        if (dir != null && !name.isEmpty() && !name.contains("/") && !name.contains("\\")) {
+            File target = new File(dir, name);
+            if (target.isFile() && target.getParentFile().equals(dir)) {
+                String url = videoUrl(target);
+                ok = target.delete();
+                WallpaperFavorites.removeVideo(app, url);
+                if (url.equals(WallpaperFavorites.selectedVideo(app))) {
+                    app.getSharedPreferences(Config.SETTINGS_NAME, Context.MODE_PRIVATE)
+                            .edit().remove(WallpaperFavorites.VIDEO_SELECTED_KEY)
+                            .remove(Config.WALLPAPER_VIDEO_KEY).apply();
+                }
+                notifyListener("已删除视频壁纸：" + name);
+                main.post(() -> {
+                    if (wallpaperUploaded != null) wallpaperUploaded.run();
+                });
+            }
+        }
+        JSONObject result = new JSONObject();
+        try {
+            result.put("ok", ok);
+        } catch (Exception ignored) {
+        }
+        try {
+            send(out, ok ? 200 : 404, "application/json; charset=utf-8", result.toString());
+        } catch (IOException ignored) {
+        }
     }
 
     /** 影视 App 来取 py：files/py/ 里的文件按名字原样返回。 */
@@ -697,6 +818,23 @@ final class ConfigServer {
                     .append(item.optBoolean("hidden") || phoneHidden.contains(pkg) ? " checked>" : ">")
                     .append("隐藏</label></div>");
         }
+        StringBuilder videoList = new StringBuilder();
+        JSONArray uploadedVideos = videosJson().optJSONArray("videos");
+        if (uploadedVideos == null || uploadedVideos.length() == 0) {
+            videoList.append("<p class=\"hint\">还没有上传过本地视频。</p>");
+        } else {
+            for (int i = 0; i < uploadedVideos.length(); i++) {
+                JSONObject v = uploadedVideos.optJSONObject(i);
+                if (v == null) continue;
+                String vname = v.optString("name", "");
+                videoList.append("<div class=\"py\"><span class=\"name\">")
+                        .append(esc(vname)).append("</span>")
+                        .append(v.optBoolean("pinned") ? "（当前）" : "")
+                        .append("<form method=\"post\" action=\"/api/videos/delete\" style=\"display:inline\">")
+                        .append("<input type=\"hidden\" name=\"name\" value=\"").append(esc(vname)).append("\">")
+                        .append("<button type=\"submit\">删除</button></form></div>");
+            }
+        }
         StringBuilder taskRows = new StringBuilder();
         for (int i = 0; i < TaskLog.IDS.length; i++) {
             taskRows.append("<form method=\"post\" action=\"/api/tasks\" class=\"taskBtn\">")
@@ -795,6 +933,14 @@ final class ConfigServer {
                 + "<p class=\"hint\">横屏 JPEG/PNG/WebP，长边 1280 以上、短边 720 以上、10MB 以内；"
                 + "上传后自动加入壁纸收藏并立刻生效。</p>"
                 + "</form>"
+                + "<form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\">"
+                + "<h2>上传本地视频当动态壁纸</h2>"
+                + "<input type=\"file\" name=\"file\" accept=\"video/*\">"
+                + "<button type=\"submit\">上传并设为动态壁纸</button>"
+                + "<p class=\"hint\">mp4 / webm / mkv / m4v，80MB 以内；上传后加入收藏并立即播放，"
+                + "可在下方删除（删除会等待电视返回结果）。</p>"
+                + "</form>"
+                + "<h2>已上传的本地视频</h2>" + videoList
                 + "<form id=\"appsForm\" method=\"post\" action=\"/api/apps\" onsubmit=\"return collect()\">"
                 + "<h2>应用排序与隐藏</h2>"
                 + "<p class=\"hint\">▲ ▼ 调整首页应用顺序；勾选「隐藏」即从桌面移除，取消勾选即可恢复。"

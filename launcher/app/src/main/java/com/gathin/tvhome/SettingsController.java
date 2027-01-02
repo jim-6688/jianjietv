@@ -85,7 +85,8 @@ final class SettingsController {
             R.id.magicWallpaperChoice, R.id.familyAlbumChoice,
             R.id.flipClockChoice, R.id.clockSpectrumChoice,
             R.id.magicSelectionChoice, R.id.rowWrapChoice,
-            R.id.keySoundsChoice, R.id.usbReminderChoice
+            R.id.keySoundsChoice, R.id.usbReminderChoice,
+            R.id.musicIslandChoice, R.id.controlContrastChoice
     };
     private static final int[] TOGGLE_LABELS = {
             R.string.wallpaper_filter_label, R.string.dock_show_names_label,
@@ -94,7 +95,8 @@ final class SettingsController {
             R.string.magic_wallpaper_label, R.string.family_album_label,
             R.string.flip_clock_label, R.string.clock_spectrum_label,
             R.string.magic_selection_label, R.string.row_wrap_label,
-            R.string.key_sounds_label, R.string.usb_reminder_label
+            R.string.key_sounds_label, R.string.usb_reminder_label,
+            R.string.music_island_label, R.string.control_contrast_label
     };
     private static final String[] TOGGLE_KEYS = {
             Config.WALLPAPER_FILTER_KEY, Config.DOCK_SHOW_NAMES_KEY,
@@ -103,7 +105,8 @@ final class SettingsController {
             Config.MAGIC_WALLPAPER_KEY, Config.FAMILY_ALBUM_KEY,
             Config.FLIP_CLOCK_KEY, Config.CLOCK_SPECTRUM_KEY,
             Config.MAGIC_SELECTION_KEY, Config.ROW_WRAP_KEY,
-            Config.KEY_SOUNDS_KEY, Config.USB_REMINDER_KEY
+            Config.KEY_SOUNDS_KEY, Config.USB_REMINDER_KEY,
+            Config.MUSIC_ISLAND_KEY, ControlLayout.CONTRAST_KEY
     };
     private static final int[] MAGIC_IDS = {R.id.magicLight, R.id.magicStandard, R.id.magicVivid};
     private static final int[] MAGIC_VALUES = {0, 1, 2};
@@ -130,6 +133,7 @@ final class SettingsController {
     private TextView weatherCityChoice;
     private TextView clockTextureChoice;
     private TextView lowSpecChoice;
+    private TextView appearanceModeChoice;
     private TextView remoteKeysSummary;
     private int selectedPage;
     /** 当前生效的透明度（可能来自主题），点击同一档时不重复写预置。 */
@@ -210,6 +214,7 @@ final class SettingsController {
         weatherCityChoice = view.findViewById(R.id.weatherCityChoice);
         clockTextureChoice = view.findViewById(R.id.clockTextureChoice);
         lowSpecChoice = view.findViewById(R.id.lowSpecChoice);
+        appearanceModeChoice = view.findViewById(R.id.appearanceModeChoice);
         remoteKeysSummary = view.findViewById(R.id.remoteKeysSummary);
 
         // 信号源：收起抽屉后打开首页的输入源切换菜单；影视源则在同一个抽屉里换页，不另开窗口。
@@ -224,6 +229,15 @@ final class SettingsController {
         });
         view.findViewById(R.id.filmSourcesChoice).setOnClickListener(v -> host.openSources());
         view.findViewById(R.id.controlCenterChoice).setOnClickListener(v -> host.openControlCenter());
+        view.findViewById(R.id.controlEditChoice).setOnClickListener(v ->
+                ControlEditDialog.show(a, this::refresh));
+        view.findViewById(R.id.remoteShortcutsChoice).setOnClickListener(v ->
+                RemoteShortcutsDialog.show(a));
+        appearanceModeChoice.setOnClickListener(v -> {
+            AppearanceMode.setMode(a, AppearanceMode.nextMode(a));
+            changed();
+            refresh();
+        });
         view.findViewById(R.id.systemSettingsChoice).setOnClickListener(v -> host.openSystemSettings());
         view.findViewById(R.id.appLibraryChoice).setOnClickListener(v -> {
             host.close();
@@ -247,6 +261,10 @@ final class SettingsController {
             toggleRows[i].setOnClickListener(v -> {
                 boolean on = !currentToggle(index, config);
                 choices.edit().putBoolean(TOGGLE_KEYS[index], on).apply();
+                if (index == 13 && on && !MusicSessionHub.listenerEnabled(a)) {
+                    Toast.makeText(a, a.getString(R.string.music_island_permission_fmt,
+                            MusicSessionHub.enableCommand()), Toast.LENGTH_LONG).show();
+                }
                 changed();
                 refresh();
             });
@@ -425,7 +443,9 @@ final class SettingsController {
                 case 9: return config.magicSelection;
                 case 10: return config.rowWrap;
                 case 11: return config.keySounds;
-                default: return config.usbReminder;
+                case 12: return config.usbReminder;
+                case 13: return config.musicIsland;
+                default: return ControlLayout.highContrast(a);
             }
         }
         return choices.getBoolean(key, true);
@@ -471,7 +491,9 @@ final class SettingsController {
                 .remove(Config.WALLPAPER_CHOICE_KEY).remove(Config.WALLPAPER_VIDEO_KEY)
                 .remove(Config.WALLPAPER_FETCH_LIMIT_KEY).remove(Config.MAGIC_INTENSITY_KEY)
                 .remove(Config.CLOCK_TEXTURE_KEY).remove(Config.LOW_SPEC_MODE_KEY)
-                .remove(NetInfo.SHOW_IP_KEY);
+                .remove(Config.MUSIC_ISLAND_KEY).remove(ControlLayout.CONTRAST_KEY)
+                .remove(ControlLayout.PREFS_KEY).remove(RemoteShortcuts.PREFS_KEY)
+                .remove(AppearanceMode.KEY).remove(NetInfo.SHOW_IP_KEY);
         editor.apply();
         Toast.makeText(a, R.string.settings_reset_done, Toast.LENGTH_SHORT).show();
         changed();
@@ -728,6 +750,11 @@ final class SettingsController {
         wallpaperFavoritesText.setText(
                 a.getString(R.string.wallpaper_favorites_state, favourites.size() + clips.size()));
         renderFavourites(favourites, clips);
+        String appearance = AppearanceMode.mode(a);
+        appearanceModeChoice.setText(a.getString(R.string.appearance_mode_label) + "  ·  "
+                + AppearanceMode.label(appearance));
+        AppearanceMode.apply(view.findViewById(R.id.panel), AppearanceMode.isLight(a),
+                R.drawable.settings_drawer_light, R.drawable.settings_drawer);
         wireBackToNav(view.findViewById(PAGES[selectedPage]));
     }
 

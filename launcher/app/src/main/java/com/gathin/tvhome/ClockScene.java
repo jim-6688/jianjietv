@@ -11,10 +11,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
-import android.media.MediaMetadata;
-import android.media.session.MediaController;
-import android.media.session.MediaSessionManager;
-import android.media.session.PlaybackState;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
@@ -58,6 +54,9 @@ final class ClockScene {
     private final SpectrumView spectrum;
     private final MagicWallpaperView magic;
     private final Config cfg;
+    /** 通用媒体会话（韵栖优先），与顶栏灵动岛同一套快照口径。 */
+    private MusicSessionHub music;
+    private final MusicSessionHub.Listener musicListener = this::applyMusic;
     private final Runnable mediaTick = new Runnable() {
         @Override
         public void run() {
@@ -148,6 +147,9 @@ final class ClockScene {
         handler.postDelayed(tick, Math.max(1_000L, MOVE_MS - System.currentTimeMillis() % MOVE_MS));
         handler.removeCallbacks(mediaTick);
         handler.post(mediaTick);
+        if (music == null) music = new MusicSessionHub(content.getContext());
+        music.addListener(musicListener);
+        music.start();
         clockRefresh.start();
         if (flipClock != null && flipClock.getVisibility() == View.VISIBLE) flipClock.update(true);
         if (magic != null) magic.start();
@@ -157,6 +159,10 @@ final class ClockScene {
     void stop() {
         handler.removeCallbacksAndMessages(null);   // the tick and any glow steps still queued
         clockRefresh.stop();
+        if (music != null) {
+            music.removeListener(musicListener);
+            music.stop();
+        }
         if (magic != null) magic.stop();
         if (spectrum != null) spectrum.stop();
         content.animate().cancel();
@@ -324,33 +330,15 @@ final class ClockScene {
         glow.setColors(new int[]{0x40000000 | c, 0x14000000 | c, 0x00000000 | c});
     }
 
-    /** Now-playing line, spectrum and magic accent from the active MediaSession (if permitted). */
+    /** Now-playing line, spectrum and magic accent from the universal session hub (Yunqi prioritised). */
     private void pollMusic() {
+        applyMusic(music == null ? null : music.cached());
+    }
+
+    private void applyMusic(MusicSessionHub.Snapshot snap) {
         if (song == null || spectrum == null) return;
-        String title = "", artist = "";
-        try {
-            MediaSessionManager msm = (MediaSessionManager) content.getContext()
-                    .getSystemService(Context.MEDIA_SESSION_SERVICE);
-            if (msm != null) {
-                List<MediaController> active = msm.getActiveSessions(null);
-                if (active != null) {
-                    for (MediaController c : active) {
-                        PlaybackState st = c.getPlaybackState();
-                        if (st == null || st.getState() != PlaybackState.STATE_PLAYING) continue;
-                        MediaMetadata md = c.getMetadata();
-                        String t = md == null ? null : md.getString(MediaMetadata.METADATA_KEY_TITLE);
-                        if (t != null && !t.isEmpty()) {
-                            title = t;
-                            String a = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
-                            artist = a == null ? "" : a;
-                            break;
-                        }
-                    }
-                }
-            }
-        } catch (RuntimeException ignored) {
-            // MEDIA_CONTENT_CONTROL is system-signed; the clock stays clean without it.
-        }
+        String title = snap == null ? "" : snap.title;
+        String artist = snap == null ? "" : snap.artist;
         boolean playing = !title.isEmpty();
         if (playing) {
             song.setText(artist.isEmpty() ? title : title + "  ·  " + artist);

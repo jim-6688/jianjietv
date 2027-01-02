@@ -449,6 +449,8 @@
     <bool name="key_sounds">false</bool>
     <string name="low_spec_mode" translatable="false">auto</string>
     <bool name="usb_reminder">true</bool>
+    <!-- Universal MediaSession music island in the top bar; Yunqi sessions are prioritised. -->
+    <bool name="music_island">true</bool>
     <!-- Hold OK on a tile opens a small menu: Move (picks the tile up for reordering), Remove from Home (only with
          app_library) and App info. On by default since 3.3; false keeps the old behaviour: holding OK opens the app's
          App info page. A theme's config.json can set "tile_menu" either way. -->

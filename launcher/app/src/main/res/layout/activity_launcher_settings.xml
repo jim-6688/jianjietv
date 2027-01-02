@@ -204,6 +204,12 @@
                             style="@style/SettingsRow"
                             android:layout_marginTop="8dp"
                             android:text="@string/family_album_label" />
+
+                        <TextView
+                            android:id="@+id/appearanceModeChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/appearance_mode_label" />
                     </LinearLayout>
 
                     <!-- 2 · 应用与底栏 -->
@@ -371,6 +377,12 @@
                             style="@style/SettingsRow"
                             android:layout_marginTop="8dp"
                             android:text="@string/clock_spectrum_label" />
+
+                        <TextView
+                            android:id="@+id/musicIslandChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/music_island_label" />
                     </LinearLayout>
 
                     <!-- 5 · 遥控与交互 -->
@@ -402,6 +414,24 @@
                             style="@style/SettingsRow"
                             android:layout_marginTop="8dp"
                             android:text="@string/control_center_open" />
+
+                        <TextView
+                            android:id="@+id/controlEditChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/control_edit_entries" />
+
+                        <TextView
+                            android:id="@+id/controlContrastChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/control_contrast_label" />
+
+                        <TextView
+                            android:id="@+id/remoteShortcutsChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/remote_shortcuts_label" />
 
                         <TextView
                             android:id="@+id/rowWrapChoice"

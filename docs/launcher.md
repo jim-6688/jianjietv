@@ -2,8 +2,7 @@
 
 [Back to the README](../README.md#the-launcher)
 
-A small native home screen for Android TV: **about 572 KB**, plain Java, built for TVs with 1 GB of RAM.
-No blur, no video, no network permission, no background services. This page has the details the
+A native home screen for Android TV: plain Java, built for TVs with 1 GB of RAM. This page has the details the
 README leaves out: settings, languages, remote keys and building it yourself. Every key a theme can
 set is in [`themes/README.md`](../themes/README.md#keys), and the opt-in switches with their
 screenshots are in [`docs/switches.md`](switches.md).
@@ -113,8 +112,26 @@ those categories are:
   is mounted without installing anything automatically; **Diagnostics report** shows local device and
   launcher status safe to copy (no passwords, Wi-Fi names or public IPs); **Restore hidden apps**
   clears phone-managed hidden apps and the custom order (About & Support).
+- **Music island (MediaSession)** shows a glass now-playing pill beside the clock from Android's active
+  media sessions through one universal interface (`MusicSessionHub`): any player exposing `MediaMetadata`
+  and `PlaybackState` works, with **Yunqi** (`com.lyhifi.yunqi*`) given top priority because its native
+  `MediaSessionBridge` publishes title, artist, album, cover art and transport actions. Short-press opens
+  the player; long-press expands Previous / Play-Pause / Next, and the flip-clock screensaver reads the
+  same snapshot. It requires the launcher's notification listener (`GuardRevival`) to be allowed; the
+  setting shows the exact `cmd notification allow_listener` command when it is not (Time & Weather).
+- **Appearance mode** cycles Dark, Light, Auto (light 07:00–19:00 by the TV's local clock) and Follow
+  system, changing the settings drawer and control centre's glass contrast without touching the wallpaper
+  or system theme (Appearance).
+- **Edit control centre** opens a checklist to hide or restore any quick entry and move entries up or
+  down; **High-contrast focus** switches the control centre's focused row to a bright white rim with
+  dark text for dim TV panels (Remote & Inputs).
+- **Remote app shortcuts** binds numeric 1–4 and the four colour keys to any installed app on the TV;
+  the binding is stored separately from themes and only fires on the Home screen with no overlay open
+  (Remote & Inputs).
 - **Open phone management page** shows the QR code and LAN URL for the phone's source/upload page
-  (Phone connection).
+  (Phone connection). The same LAN server accepts local video uploads (mp4/webm/mkv/m4v up to 80 MB)
+  into the dynamic wallpaper favourites, and `GET/POST /api/videos`, `POST /api/videos/delete` let the
+  phone companion list and remove uploaded clips with a confirmed on-TV result.
 - **Reset on-TV settings** clears only the on-TV choices, leaving themes and film sources untouched
   (About & Support).
 

@@ -15,6 +15,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.util.Arrays;
+import java.util.List;
+
 /**
  * 控制中心：遥控器设置键（settings_key_panel 开启时）或首页顶栏 / 设置抽屉进入的玻璃双栏面板。
  * 左栏是桌面快捷操作，右栏是系统设置与守护状态。独立 task，不打断背后正在播放的应用；按返回关闭。
@@ -43,23 +46,45 @@ public final class QuickSettingsActivity extends Activity {
 
         LinearLayout quick = findViewById(R.id.rows);
         LinearLayout system = findViewById(R.id.systemRows);
-        addRow(quick, R.drawable.ic_home_settings_pill, R.string.launcher_settings, "",
-                homeIntent(MainActivity.ACTION_LAUNCHER_SETTINGS));
-        addRow(quick, R.drawable.ic_qr, R.string.control_phone_scan, "",
-                homeIntent(MainActivity.ACTION_PHONE_SCAN));
-        addRow(quick, R.drawable.ic_history_pill, R.string.playback_history, "",
-                homeIntent(MainActivity.ACTION_HISTORY));
-        addRow(quick, R.drawable.ic_input, R.string.signal_source, "",
-                homeIntent(MainActivity.ACTION_VIEW_INPUTS));
-        addRow(quick, R.drawable.ic_settings, R.string.control_check_update, "", this::checkUpdate);
-        addRow(quick, R.drawable.ic_swap_vert, R.string.control_tasks, "", () -> {
-            try {
-                startActivity(new Intent(this, TaskPanelActivity.class));
-            } catch (ActivityNotFoundException e) {
-                Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+        for (String id : ControlLayout.entries(this)) {
+            switch (id) {
+                case "settings":
+                    addRow(quick, R.drawable.ic_home_settings_pill,
+                            R.string.launcher_settings, "",
+                            homeIntent(MainActivity.ACTION_LAUNCHER_SETTINGS));
+                    break;
+                case "phone":
+                    addRow(quick, R.drawable.ic_qr, R.string.control_phone_scan, "",
+                            homeIntent(MainActivity.ACTION_PHONE_SCAN));
+                    break;
+                case "history":
+                    addRow(quick, R.drawable.ic_history_pill, R.string.playback_history, "",
+                            homeIntent(MainActivity.ACTION_HISTORY));
+                    break;
+                case "inputs":
+                    addRow(quick, R.drawable.ic_input, R.string.signal_source, "",
+                            homeIntent(MainActivity.ACTION_VIEW_INPUTS));
+                    break;
+                case "update":
+                    addRow(quick, R.drawable.ic_settings, R.string.control_check_update, "",
+                            this::checkUpdate);
+                    break;
+                case "tasks":
+                    addRow(quick, R.drawable.ic_swap_vert, R.string.control_tasks, "", () -> {
+                        try {
+                            startActivity(new Intent(this, TaskPanelActivity.class));
+                        } catch (ActivityNotFoundException e) {
+                            Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                        }
+                        finish();
+                    });
+                    break;
+                default:
+                    break;
             }
-            finish();
-        });
+        }
+        addRow(quick, R.drawable.ic_edit, R.string.control_edit_entries, "",
+                this::editEntries);
 
         addRow(system, R.drawable.ic_settings, R.string.tv_settings, "",
                 SystemSettings.intent(this, Settings.ACTION_SETTINGS));
@@ -84,6 +109,8 @@ public final class QuickSettingsActivity extends Activity {
         } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
         ((TextView) findViewById(R.id.versionText))
                 .setText(getString(R.string.about_version_fmt, version, code));
+        AppearanceMode.apply(findViewById(R.id.panel), AppearanceMode.isLight(this),
+                R.drawable.glass_panel_light, R.drawable.glass_panel);
         quick.getChildAt(0).requestFocus();
     }
 
@@ -159,13 +186,29 @@ public final class QuickSettingsActivity extends Activity {
         rows.addView(row);
     }
 
+    /** 编辑快捷入口：勾选切换显隐，上移/下移调整顺序，保持至少一项显示。 */
+    private void editEntries() {
+        ControlEditDialog.show(this, this::finish);
+    }
+
     private View inflateRow(LinearLayout rows, int icon, String title, String status) {
         View row = getLayoutInflater().inflate(R.layout.item_control_row, rows, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
+        ImageView iconView = row.findViewById(R.id.icon);
+        iconView.setImageResource(icon);
+        TextView titleView = row.findViewById(R.id.title);
+        titleView.setText(title);
         TextView hint = row.findViewById(R.id.status);
         if (status == null || status.isEmpty()) hint.setVisibility(View.GONE);
         else hint.setText(status);
+        if (ControlLayout.highContrast(this)) {
+            row.setBackgroundResource(R.drawable.control_row_contrast);
+            android.content.res.ColorStateList text = new android.content.res.ColorStateList(
+                    new int[][]{{android.R.attr.state_selected, android.R.attr.state_focused}, {}},
+                    new int[]{0xFF14181F, 0xFFFFFFFF});
+            titleView.setTextColor(text);
+            iconView.setImageTintList(text);
+            hint.setTextColor(text);
+        }
         return row;
     }
 }

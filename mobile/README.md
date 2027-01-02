@@ -19,8 +19,14 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
 | 7 | 手机配置同步到 TV | ✅ 已实现 | `SyncActivity` 编辑列数/dock/hidden/键码 → 生成 config.json → 推电视 → 重启桌面 |
 | 8 | 电视维护（对齐 HaloTV 手机助手） | ✅ 已实现 | `MaintenanceActivity`：打开 8899 管理网页、上传照片当壁纸、守护状态检查与恢复原厂桌面、清理第三方后台、生成/复制诊断报告 |
 | 9 | 扫码绑定管理（v0.3 / v0.4 新增） | ✅ 已实现 | `PhoneBindActivity`：扫电视二维码绑定 8899 管理页，整理首页应用排序/隐藏、一键找回隐藏应用，查看并触发电视后台任务，无需 ADB |
+| 10 | 电视动态壁纸视频管理（v0.5 新增） | ✅ 已实现 | `MaintenanceActivity`：上传本地 mp4/webm/mkv/m4v 当电视动态壁纸，`GET /api/videos` 列表与确认删除并回读电视结果 |
 
-九个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
+十个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
+
+## 动态壁纸视频管理（v0.5 新增）
+
+- **上传本地视频**：选视频后 HTTP multipart 到 `/upload`，电视端存到 `files/videos/`、加入壁纸收藏并立刻设为动态壁纸；mp4/webm/mkv/m4v，80MB 以内。
+- **列表与删除**：`GET /api/videos` 读取电视已上传视频和当前在播项，点选后二次确认再 `POST /api/videos/delete`，等待电视删除文件、清收藏并返回 `ok` 后才提示结果。
 
 ## 电视维护（v0.2 新增）
 

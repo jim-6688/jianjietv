@@ -74,6 +74,8 @@ final class Config {
     static final String KEY_SOUNDS_KEY = "key_sounds";
     static final String LOW_SPEC_MODE_KEY = "low_spec_mode";
     static final String USB_REMINDER_KEY = "usb_reminder";
+    /** On-TV 4.6 choice for the universal MediaSession music island (music_island). */
+    static final String MUSIC_ISLAND_KEY = "music_island";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -336,6 +338,8 @@ final class Config {
     final String lowSpecMode;
     /** Show a light toast when removable storage is mounted (usb_reminder). */
     final boolean usbReminder;
+    /** Universal MediaSession music island in the top bar, Yunqi prioritised (music_island). */
+    final boolean musicIsland;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -381,7 +385,7 @@ final class Config {
                    boolean magicWallpaper, int magicIntensity, boolean familyAlbum,
                    boolean flipClock, boolean clockSpectrum, boolean magicSelection,
                    String clockTexture, boolean rowWrap, boolean keySounds,
-                   String lowSpecMode, boolean usbReminder) {
+                   String lowSpecMode, boolean usbReminder, boolean musicIsland) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -520,6 +524,7 @@ final class Config {
         this.keySounds = keySounds;
         this.lowSpecMode = "on".equals(lowSpecMode) ? "on" : "off".equals(lowSpecMode) ? "off" : "auto";
         this.usbReminder = usbReminder;
+        this.musicIsland = musicIsland;
         this.weatherPalette = weatherPalette;
         this.wallpaperFilter = wallpaperFilter;
     }
@@ -670,6 +675,7 @@ final class Config {
         boolean keySounds = res.getBoolean(R.bool.key_sounds);
         String lowSpecMode = res.getString(R.string.low_spec_mode);
         boolean usbReminder = res.getBoolean(R.bool.usb_reminder);
+        boolean musicIsland = res.getBoolean(R.bool.music_island);
         boolean wallpaperFilterEnabled = true;
         int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
         String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
@@ -813,6 +819,7 @@ final class Config {
             keySounds = bool(json, "key_sounds", keySounds);
             lowSpecMode = string(json, "low_spec_mode", lowSpecMode);
             usbReminder = bool(json, "usb_reminder", usbReminder);
+            musicIsland = bool(json, "music_island", musicIsland);
             fetchLimit = integer(json, "wallpaper_fetch_limit", fetchLimit, 1, 20);
             allowHosts = joinTerms(json.opt("wallpaper_allow_hosts"), allowHosts);
             excludeHosts = joinTerms(json.opt("wallpaper_exclude_hosts"), excludeHosts);
@@ -858,6 +865,8 @@ final class Config {
             lowSpecMode = choices.getString(LOW_SPEC_MODE_KEY, lowSpecMode);
         if (choices.contains(USB_REMINDER_KEY))
             usbReminder = choices.getBoolean(USB_REMINDER_KEY, usbReminder);
+        if (choices.contains(MUSIC_ISLAND_KEY))
+            musicIsland = choices.getBoolean(MUSIC_ISLAND_KEY, musicIsland);
         if (choices.contains(DOCK_SHOW_NAMES_KEY))
             dockShowNames = choices.getBoolean(DOCK_SHOW_NAMES_KEY, dockShowNames);
         WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
@@ -1019,7 +1028,7 @@ final class Config {
                 dockOnly && dockRow, dockCount, dockShowNames,
                 weatherThemeLink, weatherEffects, weatherWallpaperLink, weatherPalette, wallpaperFilter,
                 magicWallpaper, magicIntensity, familyAlbum, flipClock, clockSpectrum,
-                magicSelection, clockTexture, rowWrap, keySounds, lowSpecMode, usbReminder);
+                magicSelection, clockTexture, rowWrap, keySounds, lowSpecMode, usbReminder, musicIsland);
     }
 
     /**

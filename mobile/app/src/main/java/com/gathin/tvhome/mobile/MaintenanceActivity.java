@@ -32,6 +32,7 @@ public class MaintenanceActivity extends ToolActivity {
     private static final String PKG = "com.gathin.tvhome";
     private static final int PORT = 5555;
     private static final int PICK_WALLPAPER = 4101;
+    private static final int PICK_VIDEO = 4102;
     private static final Pattern COMPONENT = Pattern.compile("([a-zA-Z0-9_.$]+)/([a-zA-Z0-9_.$]+)");
 
     private String manageUrl;
@@ -83,6 +84,28 @@ public class MaintenanceActivity extends ToolActivity {
             }
         });
         line("壁纸要求：横屏 JPEG/PNG/WebP，1280×720 以上、10MB 以内；上传后自动加入收藏并生效。");
+        action(R.drawable.ic_sync, "上传本地视频当电视动态壁纸", v -> {
+            if (TextUtils.isEmpty(manageUrl)) {
+                status("请先扫描并选择电视");
+                return;
+            }
+            Intent pick = new Intent(Intent.ACTION_GET_CONTENT);
+            pick.setType("video/*");
+            pick.addCategory(Intent.CATEGORY_OPENABLE);
+            try {
+                startActivityForResult(Intent.createChooser(pick, "选择电视动态壁纸视频"), PICK_VIDEO);
+            } catch (Exception e) {
+                status("没有可用的文件选择器：" + e.getMessage());
+            }
+        });
+        action(R.drawable.ic_apps, "管理电视本地视频（选择删除）", v -> {
+            if (TextUtils.isEmpty(manageUrl)) {
+                status("请先扫描并选择电视");
+                return;
+            }
+            background(this::manageVideos);
+        });
+        line("本地视频支持 mp4 / webm / mkv / m4v，80MB 以内；上传即设为动态壁纸，删除需确认并等待电视返回结果。");
 
         heading("守护状态与恢复");
         action(R.drawable.ic_shield, "检查桌面守护状态", v -> background(this::checkGuard));
@@ -107,19 +130,154 @@ public class MaintenanceActivity extends ToolActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode != PICK_WALLPAPER || resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (requestCode != PICK_WALLPAPER && requestCode != PICK_VIDEO) return;
         Uri uri = data.getData();
-        status("正在上传照片到电视…");
+        final boolean video = requestCode == PICK_VIDEO;
+        status(video ? "正在上传视频到电视…" : "正在上传照片到电视…");
         background(() -> {
             try {
-                String result = uploadWallpaper(uri);
+                String result = video ? uploadVideo(uri) : uploadWallpaper(uri);
                 status(result);
                 line(result);
             } catch (Exception e) {
-                Log.w("TvHome.Maintenance", "upload wallpaper failed", e);
+                Log.w("TvHome.Maintenance", "upload failed", e);
                 status("上传失败：" + e.getMessage());
             }
         });
+    }
+
+    /** 通过电视 ConfigServer 的 multipart /upload 推送本地视频，电视收下后加入收藏并设为动态壁纸。 */
+    private String uploadVideo(Uri uri) throws IOException {
+        String fileName = displayName(uri);
+        String lower = fileName.toLowerCase(java.util.Locale.ROOT);
+        if (!lower.endsWith(".mp4") && !lower.endsWith(".webm")
+                && !lower.endsWith(".mkv") && !lower.endsWith(".m4v")) {
+            return "仅支持 mp4 / webm / mkv / m4v 视频";
+        }
+        StringBuilder safe = new StringBuilder();
+        for (char c : fileName.toCharArray()) {
+            if (Character.isLetterOrDigit(c) || c == '.' || c == '-' || c == '_') safe.append(c);
+        }
+        fileName = safe.length() >= 5 ? safe.toString() : "phone_video.mp4";
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            if (in == null) return "读不到这个视频";
+            byte[] bytes = readAll(in);
+            if (bytes.length < 1024) return "视频文件为空";
+            if (bytes.length > 80 * 1024 * 1024) return "视频超过 80MB，电视已拒绝";
+            String boundary = "----TvHomeVideo" + System.currentTimeMillis();
+            HttpURLConnection conn = (HttpURLConnection) new URL(manageUrl + "upload").openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(60000);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "multipart/form-data; boundary=" + boundary);
+            try (OutputStream out = conn.getOutputStream()) {
+                writeAscii(out, "--" + boundary + "\r\n"
+                        + "Content-Disposition: form-data; name=\"file\"; filename=\"" + fileName + "\"\r\n"
+                        + "Content-Type: video/mp4\r\n\r\n");
+                out.write(bytes);
+                writeAscii(out, "\r\n--" + boundary + "--\r\n");
+            }
+            int code = conn.getResponseCode();
+            String body = new String(readAll(conn.getInputStream()), StandardCharsets.UTF_8);
+            conn.disconnect();
+            if (code != 200) return "电视管理页返回 HTTP " + code;
+            if (body.contains("已上传并设为动态壁纸")) return "视频已上传并设为电视动态壁纸：" + fileName;
+            if (body.contains("不符合要求")) return "视频不符合电视要求（80MB 以内 mp4/webm/mkv/m4v）";
+            if (body.contains("保存失败")) return "电视保存失败，请检查剩余空间";
+            return "电视已收到视频上传请求";
+        }
+    }
+
+    private String displayName(Uri uri) {
+        try (android.database.Cursor c = getContentResolver().query(uri,
+                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                String name = c.getString(0);
+                if (!TextUtils.isEmpty(name)) return name;
+            }
+        } catch (Exception ignored) {
+        }
+        return "phone_video.mp4";
+    }
+
+    /** 读取电视已上传视频，确认后删除并回读电视返回结果。 */
+    private void manageVideos() {
+        status("正在读取电视本地视频…");
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL(manageUrl + "api/videos").openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(10000);
+            String body = new String(readAll(conn.getInputStream()), StandardCharsets.UTF_8);
+            int code = conn.getResponseCode();
+            conn.disconnect();
+            if (code != 200) {
+                status("读取视频列表失败：HTTP " + code);
+                return;
+            }
+            org.json.JSONObject json = new org.json.JSONObject(body);
+            org.json.JSONArray array = json.optJSONArray("videos");
+            final java.util.List<String> names = new java.util.ArrayList<>();
+            java.util.List<String> labels = new java.util.ArrayList<>();
+            if (array != null) {
+                for (int i = 0; i < array.length(); i++) {
+                    org.json.JSONObject item = array.optJSONObject(i);
+                    if (item == null) continue;
+                    String name = item.optString("name", "");
+                    if (name.isEmpty()) continue;
+                    names.add(name);
+                    labels.add(name + (item.optBoolean("pinned") ? "（当前）" : ""));
+                }
+            }
+            final String[] choices = labels.toArray(new String[0]);
+            runOnUiThread(() -> {
+                if (names.isEmpty()) {
+                    status("电视上还没有上传过本地视频");
+                    return;
+                }
+                new AlertDialog.Builder(this)
+                        .setTitle("电视本地视频 · 点选删除")
+                        .setItems(choices, (d, which) -> new AlertDialog.Builder(this)
+                                .setTitle("确认删除")
+                                .setMessage("从电视删除「" + names.get(which) + "」？")
+                                .setPositiveButton("删除", (dd, w) ->
+                                        background(() -> deleteVideo(names.get(which))))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .show())
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .show();
+            });
+        } catch (Exception e) {
+            status("读取视频列表失败：" + e.getMessage());
+        }
+    }
+
+    private void deleteVideo(String name) {
+        status("正在删除「" + name + "」…");
+        try {
+            byte[] payload = ("name=" + java.net.URLEncoder.encode(name, "UTF-8"))
+                    .getBytes(StandardCharsets.UTF_8);
+            HttpURLConnection conn = (HttpURLConnection) new URL(manageUrl + "api/videos/delete").openConnection();
+            conn.setRequestMethod("POST");
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(10000);
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=utf-8");
+            try (OutputStream out = conn.getOutputStream()) {
+                out.write(payload);
+            }
+            String body = new String(readAll(conn.getInputStream()), StandardCharsets.UTF_8);
+            int code = conn.getResponseCode();
+            conn.disconnect();
+            boolean ok = new org.json.JSONObject(body).optBoolean("ok");
+            String result = ok ? "已从电视删除：" + name
+                    : "电视拒绝删除（HTTP " + code + "），可能文件已被移除";
+            status(result);
+            line(result);
+        } catch (Exception e) {
+            status("删除失败：" + e.getMessage());
+        }
     }
 
     /** 通过电视 ConfigServer 的 multipart /upload 推送照片，无需 ADB。 */

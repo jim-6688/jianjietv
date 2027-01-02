@@ -139,6 +139,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private boolean initialMenuFocusDone;
     /** 记住直播源，回桌面时若变了就刷新「直播」Tab 的频道列表。 */
     private String lastLiveUrl;
+    /** 通用媒体会话中心与顶栏音乐灵动岛（韵栖会话优先）。 */
+    private MusicSessionHub musicHub;
+    private MusicIslandView musicIsland;
     /** 设置/来源抽屉的回调，懒初始化抽屉时复用。 */
     private final HomeDrawer.Callback drawerCallback = new HomeDrawer.Callback() {
         /**
@@ -204,8 +207,25 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
         applyFamilyAlbum();
         configureMagicWallpaper();
+        configureMusicIsland();
         applyClockTexture();
         updateFavoriteButton();
+    }
+
+    /** 通用音乐灵动岛：开启且通知监听已授权时读系统活跃 MediaSession；韵栖权重最高。 */
+    private void configureMusicIsland() {
+        if (musicIsland == null || cfg == null) return;
+        boolean want = cfg.musicIsland && !lowSpecActive
+                && MusicSessionHub.listenerEnabled(this);
+        if (want) {
+            if (musicHub == null) musicHub = new MusicSessionHub(this);
+            if (!musicHub.isRunning()) musicHub.start();
+            musicIsland.bind(musicHub);
+        } else {
+            musicIsland.unbind();
+            musicIsland.setVisibility(View.GONE);
+            if (musicHub != null && musicHub.isRunning()) musicHub.stop();
+        }
     }
 
     /** 家庭相册：收藏与手机上传的照片合入静态壁纸轮换；显式选过壁纸或动态模式时保持原选择。 */
@@ -766,8 +786,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         weatherEffects = findViewById(R.id.weatherEffects);
         if (!cfg.weatherEffects || isLowSpec()) weatherEffects.setVisibility(View.GONE);
         magicWallpaper = findViewById(R.id.magicWallpaper);
+        musicIsland = findViewById(R.id.musicIsland);
         applyFamilyAlbum();
         configureMagicWallpaper();
+        configureMusicIsland();
         applyClockTexture();
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
@@ -1996,6 +2018,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             keyTone.release();
             keyTone = null;
         }
+        if (musicIsland != null) musicIsland.unbind();
+        if (musicHub != null) musicHub.stop();
         wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -2419,6 +2443,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (resumed && event.getKeyCode() >= 1000 && RemoteKeys.handle(this, event, homeAppKeys.get(event.getKeyCode()),
                 homeHoldAppKeys.get(event.getKeyCode()))) return true;
         if (handleSettingsKey(event)) return true;
+        // 用户绑定的遥控快捷键（数字 1-4 / 四色键）：仅桌面首页且无弹层时响应。
+        if (resumed && openPopup == null && cardPrompt == null && homeDrawer == null
+                && filmHub == null && event.getAction() == KeyEvent.ACTION_DOWN
+                && event.getRepeatCount() == 0 && RemoteShortcuts.launch(this, event.getKeyCode())) return true;
         if (holdOk(event)) return true;
         // 菜单键：影视等内容 Tab 打开「影视操作页」；桌面上应用卡仍是该卡菜单，
         // 其余位置打开桌面菜单（网络/排序/设置）。
