@@ -191,6 +191,12 @@
             android:noHistory="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar.Fullscreen" />
         <activity
+            android:name=".DiagnosticsActivity"
+            android:exported="false"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:theme="@style/Theme.TvHome" />
+        <activity
             android:name=".HomeSettingsActivity"
             android:exported="false"
             android:taskAffinity=""

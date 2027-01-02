@@ -102,6 +102,17 @@ those categories are:
   update time next to a 3-day forecast on a frosted panel whose rim picks up the weather palette. A
   single API call feeds both the card and the weather theme; the report is cached on disk so cold starts
   render at once and a failed refresh keeps the previous reading instead of blanking the card.
+- **Magic selection outline** draws a soft glowing rim around the focused tile from the magic layer;
+  **Clock texture** switches the top-bar clock between **Glass** (light rim) and **Frosted** (denser matte)
+  (Appearance).
+- **Wrap row focus** wraps Left/Right at the ends of a single row instead of stopping; **Remote key
+  sounds** adds a short navigation click and a summary of mapped remote keys is shown underneath
+  (Remote & Inputs).
+- **Low-spec downgrade** picks **Auto** (low-RAM detection), **Simplified** (disables the magic layer
+  and weather particles) or **Full**; **USB drive reminder** shows a light toast when removable storage
+  is mounted without installing anything automatically; **Diagnostics report** shows local device and
+  launcher status safe to copy (no passwords, Wi-Fi names or public IPs); **Restore hidden apps**
+  clears phone-managed hidden apps and the custom order (About & Support).
 - **Open phone management page** shows the QR code and LAN URL for the phone's source/upload page
   (Phone connection).
 - **Reset on-TV settings** clears only the on-TV choices, leaving themes and film sources untouched
@@ -228,5 +239,14 @@ page now offers:
   or **Settings → Phone connection → Background tasks**. Tasks never download/install APKs or disable
   apps.
 
+- **Restore hidden apps**: `POST /api/apps/restore` (also a button on the LAN page, the phone companion
+  and **Settings → About & Support**) clears `phone_apps.json`, removes `order.txt` and rebuilds the
+  dock, recovering from an accidental hide or reorder.
+
 The phone companion's **TV maintenance → Scan-to-bind management** (`PhoneBindActivity`) uses the same
-two JSON endpoints, so the same Wi-Fi QR code binds the phone app without ADB or a pairing code.
+JSON endpoints, so the same Wi-Fi QR code binds the phone app without ADB or a pairing code.
+
+**Diagnostics report** in **Settings → About & Support** (`DiagnosticsActivity`) collects version,
+device, display, memory, default home, guard state, source names, weather cache, local wallpaper counts,
+recent task results and service status. It excludes passwords, Wi-Fi names and LAN/public IPs, and can
+be copied from the TV with one click.

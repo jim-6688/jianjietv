@@ -83,21 +83,27 @@ final class SettingsController {
             R.id.wallpaperFilterChoice, R.id.dockNamesChoice, R.id.weatherThemeChoice,
             R.id.weatherEffectsChoice, R.id.weatherWallpaperChoice,
             R.id.magicWallpaperChoice, R.id.familyAlbumChoice,
-            R.id.flipClockChoice, R.id.clockSpectrumChoice
+            R.id.flipClockChoice, R.id.clockSpectrumChoice,
+            R.id.magicSelectionChoice, R.id.rowWrapChoice,
+            R.id.keySoundsChoice, R.id.usbReminderChoice
     };
     private static final int[] TOGGLE_LABELS = {
             R.string.wallpaper_filter_label, R.string.dock_show_names_label,
             R.string.weather_theme_link_label, R.string.weather_effects_label,
             R.string.weather_wallpaper_link_label,
             R.string.magic_wallpaper_label, R.string.family_album_label,
-            R.string.flip_clock_label, R.string.clock_spectrum_label
+            R.string.flip_clock_label, R.string.clock_spectrum_label,
+            R.string.magic_selection_label, R.string.row_wrap_label,
+            R.string.key_sounds_label, R.string.usb_reminder_label
     };
     private static final String[] TOGGLE_KEYS = {
             Config.WALLPAPER_FILTER_KEY, Config.DOCK_SHOW_NAMES_KEY,
             Config.WEATHER_THEME_LINK_KEY, Config.WEATHER_EFFECTS_KEY,
             Config.WEATHER_WALLPAPER_LINK_KEY,
             Config.MAGIC_WALLPAPER_KEY, Config.FAMILY_ALBUM_KEY,
-            Config.FLIP_CLOCK_KEY, Config.CLOCK_SPECTRUM_KEY
+            Config.FLIP_CLOCK_KEY, Config.CLOCK_SPECTRUM_KEY,
+            Config.MAGIC_SELECTION_KEY, Config.ROW_WRAP_KEY,
+            Config.KEY_SOUNDS_KEY, Config.USB_REMINDER_KEY
     };
     private static final int[] MAGIC_IDS = {R.id.magicLight, R.id.magicStandard, R.id.magicVivid};
     private static final int[] MAGIC_VALUES = {0, 1, 2};
@@ -122,6 +128,9 @@ final class SettingsController {
     private View settingsScroll;
     private TextView filmCurrentText;
     private TextView weatherCityChoice;
+    private TextView clockTextureChoice;
+    private TextView lowSpecChoice;
+    private TextView remoteKeysSummary;
     private int selectedPage;
     /** 当前生效的透明度（可能来自主题），点击同一档时不重复写预置。 */
     private int dockOpacity;
@@ -199,6 +208,9 @@ final class SettingsController {
         wallpaperFavoritesGrid = view.findViewById(R.id.wallpaperFavoritesGrid);
         filmCurrentText = view.findViewById(R.id.filmCurrentText);
         weatherCityChoice = view.findViewById(R.id.weatherCityChoice);
+        clockTextureChoice = view.findViewById(R.id.clockTextureChoice);
+        lowSpecChoice = view.findViewById(R.id.lowSpecChoice);
+        remoteKeysSummary = view.findViewById(R.id.remoteKeysSummary);
 
         // 信号源：收起抽屉后打开首页的输入源切换菜单；影视源则在同一个抽屉里换页，不另开窗口。
         view.findViewById(R.id.signalSourceChoice).setOnClickListener(v -> host.openInputs());
@@ -266,6 +278,30 @@ final class SettingsController {
                 refresh();
             });
         }
+        clockTextureChoice.setOnClickListener(v -> {
+            String current = choices.getString(Config.CLOCK_TEXTURE_KEY, config.clockTexture);
+            choices.edit().putString(Config.CLOCK_TEXTURE_KEY,
+                    "frosted".equals(current) ? "glass" : "frosted").apply();
+            changed();
+            refresh();
+        });
+        lowSpecChoice.setOnClickListener(v -> {
+            String current = choices.getString(Config.LOW_SPEC_MODE_KEY, config.lowSpecMode);
+            String next = "auto".equals(current) ? "on" : "on".equals(current) ? "off" : "auto";
+            choices.edit().putString(Config.LOW_SPEC_MODE_KEY, next).apply();
+            changed();
+            refresh();
+        });
+        view.findViewById(R.id.diagnosticsChoice).setOnClickListener(v ->
+                a.startActivity(new android.content.Intent(a, DiagnosticsActivity.class)));
+        view.findViewById(R.id.restoreAppsChoice).setOnClickListener(v -> {
+            if (ConfigServer.restoreApps()) {
+                Toast.makeText(a, R.string.restore_hidden_apps_done, Toast.LENGTH_SHORT).show();
+                changed();
+            } else {
+                Toast.makeText(a, "请稍后再试", Toast.LENGTH_SHORT).show();
+            }
+        });
         weatherCityChoice.setOnClickListener(v -> askWeatherCity());
         // 手机扫码管理：复用影视源页的二维码组件，页面离开时只注销监听、不关常驻服务。
         new SourceScanView(a, view, this::refresh);
@@ -385,7 +421,11 @@ final class SettingsController {
                 case 5: return config.magicWallpaper;
                 case 6: return config.familyAlbum;
                 case 7: return config.flipClock;
-                default: return config.clockSpectrum;
+                case 8: return config.clockSpectrum;
+                case 9: return config.magicSelection;
+                case 10: return config.rowWrap;
+                case 11: return config.keySounds;
+                default: return config.usbReminder;
             }
         }
         return choices.getBoolean(key, true);
@@ -430,6 +470,7 @@ final class SettingsController {
                 .remove(Config.CLOCK_FORMAT_KEY).remove(Config.WALLPAPER_INTERVAL_KEY)
                 .remove(Config.WALLPAPER_CHOICE_KEY).remove(Config.WALLPAPER_VIDEO_KEY)
                 .remove(Config.WALLPAPER_FETCH_LIMIT_KEY).remove(Config.MAGIC_INTENSITY_KEY)
+                .remove(Config.CLOCK_TEXTURE_KEY).remove(Config.LOW_SPEC_MODE_KEY)
                 .remove(NetInfo.SHOW_IP_KEY);
         editor.apply();
         Toast.makeText(a, R.string.settings_reset_done, Toast.LENGTH_SHORT).show();
@@ -655,6 +696,18 @@ final class SettingsController {
             toggleRows[i].setText(a.getString(TOGGLE_LABELS[i]) + "  ·  "
                     + a.getString(on ? R.string.settings_on : R.string.settings_off));
         }
+        String texture = choices.getString(Config.CLOCK_TEXTURE_KEY, current.clockTexture);
+        clockTextureChoice.setSelected("frosted".equals(texture));
+        clockTextureChoice.setText(a.getString(R.string.clock_texture_label) + "  ·  "
+                + a.getString("frosted".equals(texture)
+                ? R.string.clock_texture_frosted : R.string.clock_texture_glass));
+        String lowSpec = choices.getString(Config.LOW_SPEC_MODE_KEY, current.lowSpecMode);
+        lowSpecChoice.setSelected("on".equals(lowSpec));
+        lowSpecChoice.setText(a.getString(R.string.low_spec_mode_label) + "  ·  "
+                + a.getString("on".equals(lowSpec) ? R.string.low_spec_on
+                : "off".equals(lowSpec) ? R.string.low_spec_off : R.string.low_spec_auto));
+        remoteKeysSummary.setText(a.getString(R.string.remote_keys_summary_fmt,
+                current.appKeys == null ? 0 : current.appKeys.size()));
         if (weatherCityChoice != null) {
             HomeWeather.Report report = HomeWeather.cached(a);
             String city = report != null && !report.city.isEmpty() ? report.city + " · " : "";

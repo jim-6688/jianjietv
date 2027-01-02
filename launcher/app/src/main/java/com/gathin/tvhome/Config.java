@@ -67,6 +67,13 @@ final class Config {
     static final String FAMILY_ALBUM_KEY = "family_album";
     static final String FLIP_CLOCK_KEY = "flip_clock";
     static final String CLOCK_SPECTRUM_KEY = "clock_spectrum";
+    /** On-TV 4.5 choices: magic selection outline, clock texture, row wrap, key sounds, low-spec mode and USB reminder. */
+    static final String MAGIC_SELECTION_KEY = "magic_selection";
+    static final String CLOCK_TEXTURE_KEY = "clock_texture";
+    static final String ROW_WRAP_KEY = "row_wrap";
+    static final String KEY_SOUNDS_KEY = "key_sounds";
+    static final String LOW_SPEC_MODE_KEY = "low_spec_mode";
+    static final String USB_REMINDER_KEY = "usb_reminder";
     /**
      * Counts the changes made in Launcher settings. Home remembers the count it was built with and rebuilds on
      * resume when it differs, however the settings were left (see MainActivity#onResume).
@@ -317,6 +324,18 @@ final class Config {
     /** Flip-clock screensaver with now-playing line, spectrum and magic backdrop. */
     final boolean flipClock;
     final boolean clockSpectrum;
+    /** Outline glow around the focused tile from the magic layer (magic_selection). */
+    final boolean magicSelection;
+    /** Top-bar clock texture: "glass" (light rim) or "frosted" (opaque matte) (clock_texture). */
+    final String clockTexture;
+    /** Wrap Left/Right at both ends of a single row instead of stopping (row_wrap). */
+    final boolean rowWrap;
+    /** Short remote navigation click (key_sounds); off by default. */
+    final boolean keySounds;
+    /** Low-spec downgrade: "auto" detects low RAM, "on" always simplifies effects, "off" keeps them (low_spec_mode). */
+    final String lowSpecMode;
+    /** Show a light toast when removable storage is mounted (usb_reminder). */
+    final boolean usbReminder;
     /** Answer VIEW_INPUTS with the Inputs menu (handle_view_inputs); see InputsRequestActivity. */
     final boolean handleViewInputs;
     /** Hold OK on a tile opens a menu (Move, Remove from Home, App info) instead of App info (config.xml / theme tile_menu). */
@@ -360,7 +379,9 @@ final class Config {
                    boolean weatherThemeLink, boolean weatherEffects, boolean weatherWallpaperLink,
                    JSONObject weatherPalette, WallpaperFilter.Rules wallpaperFilter,
                    boolean magicWallpaper, int magicIntensity, boolean familyAlbum,
-                   boolean flipClock, boolean clockSpectrum) {
+                   boolean flipClock, boolean clockSpectrum, boolean magicSelection,
+                   String clockTexture, boolean rowWrap, boolean keySounds,
+                   String lowSpecMode, boolean usbReminder) {
         this.handleViewInputs = handleViewInputs;
         this.tileMenu = tileMenu;
         this.inputKeycodes = inputKeycodes;
@@ -493,6 +514,12 @@ final class Config {
         this.familyAlbum = familyAlbum;
         this.flipClock = flipClock;
         this.clockSpectrum = clockSpectrum;
+        this.magicSelection = magicSelection;
+        this.clockTexture = "frosted".equals(clockTexture) ? "frosted" : "glass";
+        this.rowWrap = rowWrap;
+        this.keySounds = keySounds;
+        this.lowSpecMode = "on".equals(lowSpecMode) ? "on" : "off".equals(lowSpecMode) ? "off" : "auto";
+        this.usbReminder = usbReminder;
         this.weatherPalette = weatherPalette;
         this.wallpaperFilter = wallpaperFilter;
     }
@@ -637,6 +664,12 @@ final class Config {
         boolean familyAlbum = res.getBoolean(R.bool.family_album);
         boolean flipClock = res.getBoolean(R.bool.flip_clock);
         boolean clockSpectrum = res.getBoolean(R.bool.clock_spectrum);
+        boolean magicSelection = res.getBoolean(R.bool.magic_selection);
+        String clockTexture = res.getString(R.string.clock_texture);
+        boolean rowWrap = res.getBoolean(R.bool.row_wrap);
+        boolean keySounds = res.getBoolean(R.bool.key_sounds);
+        String lowSpecMode = res.getString(R.string.low_spec_mode);
+        boolean usbReminder = res.getBoolean(R.bool.usb_reminder);
         boolean wallpaperFilterEnabled = true;
         int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
         String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
@@ -774,6 +807,12 @@ final class Config {
             familyAlbum = bool(json, "family_album", familyAlbum);
             flipClock = bool(json, "flip_clock", flipClock);
             clockSpectrum = bool(json, "clock_spectrum", clockSpectrum);
+            magicSelection = bool(json, "magic_selection", magicSelection);
+            clockTexture = string(json, "clock_texture", clockTexture);
+            rowWrap = bool(json, "row_wrap", rowWrap);
+            keySounds = bool(json, "key_sounds", keySounds);
+            lowSpecMode = string(json, "low_spec_mode", lowSpecMode);
+            usbReminder = bool(json, "usb_reminder", usbReminder);
             fetchLimit = integer(json, "wallpaper_fetch_limit", fetchLimit, 1, 20);
             allowHosts = joinTerms(json.opt("wallpaper_allow_hosts"), allowHosts);
             excludeHosts = joinTerms(json.opt("wallpaper_exclude_hosts"), excludeHosts);
@@ -807,6 +846,18 @@ final class Config {
             flipClock = choices.getBoolean(FLIP_CLOCK_KEY, flipClock);
         if (choices.contains(CLOCK_SPECTRUM_KEY))
             clockSpectrum = choices.getBoolean(CLOCK_SPECTRUM_KEY, clockSpectrum);
+        if (choices.contains(MAGIC_SELECTION_KEY))
+            magicSelection = choices.getBoolean(MAGIC_SELECTION_KEY, magicSelection);
+        if (choices.contains(CLOCK_TEXTURE_KEY))
+            clockTexture = choices.getString(CLOCK_TEXTURE_KEY, clockTexture);
+        if (choices.contains(ROW_WRAP_KEY))
+            rowWrap = choices.getBoolean(ROW_WRAP_KEY, rowWrap);
+        if (choices.contains(KEY_SOUNDS_KEY))
+            keySounds = choices.getBoolean(KEY_SOUNDS_KEY, keySounds);
+        if (choices.contains(LOW_SPEC_MODE_KEY))
+            lowSpecMode = choices.getString(LOW_SPEC_MODE_KEY, lowSpecMode);
+        if (choices.contains(USB_REMINDER_KEY))
+            usbReminder = choices.getBoolean(USB_REMINDER_KEY, usbReminder);
         if (choices.contains(DOCK_SHOW_NAMES_KEY))
             dockShowNames = choices.getBoolean(DOCK_SHOW_NAMES_KEY, dockShowNames);
         WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
@@ -967,7 +1018,8 @@ final class Config {
                 wallpaperVideoEnabled, wallpaperVideoManifest, wallpaperStillsEnabled, wallpaperStillsManifest,
                 dockOnly && dockRow, dockCount, dockShowNames,
                 weatherThemeLink, weatherEffects, weatherWallpaperLink, weatherPalette, wallpaperFilter,
-                magicWallpaper, magicIntensity, familyAlbum, flipClock, clockSpectrum);
+                magicWallpaper, magicIntensity, familyAlbum, flipClock, clockSpectrum,
+                magicSelection, clockTexture, rowWrap, keySounds, lowSpecMode, usbReminder);
     }
 
     /**

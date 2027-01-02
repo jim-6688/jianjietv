@@ -294,4 +294,24 @@
     <string name="task_panel_running">正在执行：%1$s…</string>
     <string name="task_panel_result">%1$s：%2$s</string>
     <string name="task_panel_empty">还没有后台任务记录。</string>
+    <string name="magic_selection_label">神奇效果选中描边</string>
+    <string name="clock_texture_label">时钟质感</string>
+    <string name="row_wrap_label">同排循环</string>
+    <string name="key_sounds_label">遥控按键音效</string>
+    <string name="low_spec_mode_label">低配降级</string>
+    <string name="usb_reminder_label">U 盘提醒</string>
+    <string name="diagnostics_label">诊断报告</string>
+    <string name="restore_hidden_apps_label">找回隐藏应用</string>
+    <string name="clock_texture_glass">玻璃</string>
+    <string name="clock_texture_frosted">磨砂</string>
+    <string name="low_spec_auto">自动</string>
+    <string name="low_spec_on">精简</string>
+    <string name="low_spec_off">标准</string>
+    <string name="remote_keys_summary_fmt">已映射 %1$d 个遥控按键</string>
+    <string name="usb_reminder_text">检测到 U 盘。如需安装 APK，可在文件管理器中打开。</string>
+    <string name="restore_hidden_apps_done">已恢复隐藏应用与默认顺序</string>
+    <string name="diagnostics_title">诊断报告</string>
+    <string name="diagnostics_copy">复制报告</string>
+    <string name="diagnostics_copied">报告已复制（不含密码、Wi-Fi 名称与公网 IP）</string>
+    <string name="diagnostics_hint">仅含本机设备信息，不含密码、Wi-Fi 名称与公网 IP。</string>
 </resources>

@@ -441,6 +441,14 @@
     <!-- Flip clock screensaver: animated flip digits, now-playing line, spectrum and magic backdrop. -->
     <bool name="flip_clock">true</bool>
     <bool name="clock_spectrum">true</bool>
+    <!-- 4.5 polish: magic selection outline, top-bar clock texture (glass/frosted), single-row wrap,
+         short remote click, low-spec downgrade (auto/on/off) and removable-storage reminder. -->
+    <bool name="magic_selection">true</bool>
+    <string name="clock_texture" translatable="false">glass</string>
+    <bool name="row_wrap">false</bool>
+    <bool name="key_sounds">false</bool>
+    <string name="low_spec_mode" translatable="false">auto</string>
+    <bool name="usb_reminder">true</bool>
     <!-- Hold OK on a tile opens a small menu: Move (picks the tile up for reordering), Remove from Home (only with
          app_library) and App info. On by default since 3.3; false keeps the old behaviour: holding OK opens the app's
          App info page. A theme's config.json can set "tile_menu" either way. -->

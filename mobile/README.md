@@ -18,7 +18,7 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
 | 6 | TV 遥控器与品牌遥控码 | ✅ 已实现 | 通用键 + 应用快捷键按品牌自动选专属键码（`RemoteCodes.java`） |
 | 7 | 手机配置同步到 TV | ✅ 已实现 | `SyncActivity` 编辑列数/dock/hidden/键码 → 生成 config.json → 推电视 → 重启桌面 |
 | 8 | 电视维护（对齐 HaloTV 手机助手） | ✅ 已实现 | `MaintenanceActivity`：打开 8899 管理网页、上传照片当壁纸、守护状态检查与恢复原厂桌面、清理第三方后台、生成/复制诊断报告 |
-| 9 | 扫码绑定管理（v0.3 新增） | ✅ 已实现 | `PhoneBindActivity`：扫电视二维码绑定 8899 管理页，整理首页应用排序/隐藏，查看并触发电视后台任务，无需 ADB |
+| 9 | 扫码绑定管理（v0.3 / v0.4 新增） | ✅ 已实现 | `PhoneBindActivity`：扫电视二维码绑定 8899 管理页，整理首页应用排序/隐藏、一键找回隐藏应用，查看并触发电视后台任务，无需 ADB |
 
 九个功能已全部完成。主页「设备操作」与「功能汇总」页都能直达。
 
@@ -38,6 +38,8 @@ Android 原生手机 App，用 ADB-over-TCP 直连同一局域网里的 Android 
   已扫描发现电视时会自动填入。全程走局域网 ConfigServer，不依赖 ADB 或配对码。
 - **应用排序与隐藏**：`GET /api/apps` 取电视应用、当前顺序与隐藏名单；▲ ▼ 调整顺序、勾选隐藏；
   `POST /api/apps` 写回 `phone_apps.json` 与 `order.txt`，电视首页立即重建磁贴，不重启桌面、不改主题。
+- **找回隐藏应用**：`POST /api/apps/restore` 清空 `phone_apps.json` 隐藏名单与自定义顺序并删除
+  `order.txt`，电视首页立即恢复全部应用与默认顺序；电视设置「关于与支持」与管理网页同样有入口。
 - **后台任务**：`POST /api/tasks` 触发天气刷新 / 壁纸补新 / 聚合源生成 / 检查更新，
   `GET /api/tasks` 读取最近 24 条执行结果；电视端也可从控制中心或设置进入同一个后台任务面板。
 

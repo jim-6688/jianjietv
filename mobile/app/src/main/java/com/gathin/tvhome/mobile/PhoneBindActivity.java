@@ -89,6 +89,11 @@ public class PhoneBindActivity extends ToolActivity {
         appsBox = new LinearLayout(this);
         appsBox.setOrientation(LinearLayout.VERTICAL);
         addView(appsBox);
+        action(R.drawable.ic_apps, "找回隐藏应用并恢复默认顺序", v -> {
+            if (!ready()) return;
+            status("正在恢复电视应用…");
+            background(this::restoreApps);
+        });
 
         heading("电视端后台任务");
         for (int i = 0; i < TASK_IDS.length; i++) {
@@ -281,6 +286,21 @@ public class PhoneBindActivity extends ToolActivity {
         } catch (Exception e) {
             Log.w(TAG, "save apps failed", e);
             status("保存失败：" + e.getMessage());
+        }
+    }
+
+    private void restoreApps() {
+        try {
+            String result = request("POST", "api/apps/restore", "");
+            JSONObject json = new JSONObject(result);
+            boolean ok = json.optBoolean("ok", false);
+            runOnUiThread(() -> {
+                status(ok ? "已找回隐藏应用并恢复默认顺序" : "恢复失败，请稍后再试");
+                if (ok && appsBox != null) appsBox.removeAllViews();
+            });
+        } catch (Exception e) {
+            Log.w(TAG, "restore apps failed", e);
+            status("恢复失败：" + e.getMessage());
         }
     }
 

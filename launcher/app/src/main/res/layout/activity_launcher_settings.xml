@@ -188,8 +188,21 @@
                         </LinearLayout>
 
                         <TextView
+                            android:id="@+id/magicSelectionChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/magic_selection_label" />
+
+                        <TextView
+                            android:id="@+id/clockTextureChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/clock_texture_label" />
+
+                        <TextView
                             android:id="@+id/familyAlbumChoice"
                             style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
                             android:text="@string/family_album_label" />
                     </LinearLayout>
 
@@ -391,6 +404,26 @@
                             android:text="@string/control_center_open" />
 
                         <TextView
+                            android:id="@+id/rowWrapChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/row_wrap_label" />
+
+                        <TextView
+                            android:id="@+id/keySoundsChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/key_sounds_label" />
+
+                        <TextView
+                            android:id="@+id/remoteKeysSummary"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:textColor="#B3FFFFFF"
+                            android:textSize="13sp" />
+
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"
@@ -485,8 +518,32 @@
                             android:textSize="14sp" />
 
                         <TextView
+                            android:id="@+id/lowSpecChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/low_spec_mode_label" />
+
+                        <TextView
+                            android:id="@+id/usbReminderChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/usb_reminder_label" />
+
+                        <TextView
+                            android:id="@+id/diagnosticsChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/diagnostics_label" />
+
+                        <TextView
+                            android:id="@+id/restoreAppsChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/restore_hidden_apps_label" />
+
+                        <TextView
                             android:id="@+id/systemSettingsChoice"
                             style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
                             android:text="@string/system_settings" />
 
                         <TextView

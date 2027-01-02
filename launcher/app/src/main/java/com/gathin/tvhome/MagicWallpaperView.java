@@ -6,6 +6,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Shader;
 import android.media.session.MediaController;
@@ -59,6 +60,9 @@ final class MagicWallpaperView extends View {
     private int weatherTone = 0xFF7FB6FF;
     private int currentTone = 0xFF7FB6FF;
     private float focusX = -1f, focusY = -1f;
+    /** Focused tile's rect in this view's coordinates, for the optional selection outline. */
+    private final RectF selection = new RectF();
+    private boolean selectionStyle;
     private float energy = 0.25f;
     private long lastFrameMs;
     private MediaSessionManager sessions;
@@ -108,6 +112,18 @@ final class MagicWallpaperView extends View {
         focusY = y;
     }
 
+    /** HaloTV-style selection outline: a soft glowing rim just outside the focused tile. */
+    void setSelectionStyle(boolean on) {
+        selectionStyle = on;
+        if (running) invalidate();
+    }
+
+    void setSelectionRect(Rect rect) {
+        if (rect == null) selection.setEmpty();
+        else selection.set(rect.left, rect.top, rect.right, rect.bottom);
+        if (running) invalidate();
+    }
+
     void start() {
         if (!enabled || running) return;
         running = true;
@@ -144,6 +160,24 @@ final class MagicWallpaperView extends View {
 
         drawClouds(canvas, w, h, now);
         drawTiles(canvas, w, h, dt, now);
+        drawSelection(canvas);
+    }
+
+    /** Three concentric translucent rims round the focused tile, so the outline peeks past its rounded corners. */
+    private void drawSelection(Canvas canvas) {
+        if (!selectionStyle || selection.isEmpty()) return;
+        float d = getContext().getResources().getDisplayMetrics().density;
+        int tone = currentTone & 0x00FFFFFF;
+        paint.setStyle(Paint.Style.STROKE);
+        for (int i = 0; i < 3; i++) {
+            float inset = (i - 1) * 3f * d;
+            float radius = 14f * d + Math.max(0f, inset);
+            paint.setStrokeWidth((i == 1 ? 2f : 3f) * d);
+            paint.setColor(withAlpha(tone, i == 1 ? 0x88 : 0x2E));
+            canvas.drawRoundRect(new RectF(selection.left + inset, selection.top + inset,
+                    selection.right - inset, selection.bottom - inset), radius, radius, paint);
+        }
+        paint.setStyle(Paint.Style.FILL);
     }
 
     /** Three oversized radial washes: a cheap, blur-like full-screen veil behind the tiles. */

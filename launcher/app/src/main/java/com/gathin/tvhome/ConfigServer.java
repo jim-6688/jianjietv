@@ -24,6 +24,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.net.URLDecoder;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -250,6 +251,14 @@ final class ConfigServer {
                 send(out, 200, "application/json; charset=utf-8", appsJson().toString());
             } else if ("POST".equals(method) && path.equals("/api/apps")) {
                 saveApps(out, FormBody.urlEncoded(body));
+            } else if ("POST".equals(method) && path.equals("/api/apps/restore")) {
+                JSONObject result = new JSONObject();
+                boolean ok = restoreApps();
+                try {
+                    result.put("ok", ok);
+                } catch (Exception ignored) {
+                }
+                send(out, ok ? 200 : 500, "application/json; charset=utf-8", result.toString());
             } else if ("GET".equals(method) && path.equals("/api/tasks")) {
                 tasksJson(out);
             } else if ("POST".equals(method) && path.equals("/api/tasks")) {
@@ -613,6 +622,27 @@ final class ConfigServer {
         if (target != null) main.post(() -> target.onRemoteChange(message));
     }
 
+    /** Whether the desktop's local management service is listening. */
+    static boolean isRunning() {
+        ConfigServer server = live;
+        return server != null && server.running;
+    }
+
+    /** Restore every hidden app and the default order after a phone-side misconfiguration. */
+    static boolean restoreApps() {
+        ConfigServer server = live;
+        if (server == null) return false;
+        boolean ok = PhoneApps.save(server.app, Collections.emptyList(), Collections.emptyList());
+        File order = Order.file(server.app);
+        if (order.isFile()) order.delete();
+        if (ok) {
+            Runnable cb = appsChanged;
+            if (cb != null) server.main.post(cb);
+            server.notifyListener("已找回隐藏应用并恢复默认顺序");
+        }
+        return ok;
+    }
+
     // ---- 页面 -------------------------------------------------------------------------------
 
     private String page(String banner) {
@@ -773,6 +803,9 @@ final class ConfigServer {
                 + "<input type=\"hidden\" name=\"order\" id=\"orderInput\">"
                 + "<input type=\"hidden\" name=\"hidden\" id=\"hiddenInput\">"
                 + "<button type=\"submit\">保存应用排序与隐藏</button>"
+                + "</form>"
+                + "<form method=\"post\" action=\"/api/apps/restore\">"
+                + "<button type=\"submit\">找回隐藏应用并恢复默认顺序</button>"
                 + "</form>"
                 + "<h2>后台任务</h2>"
                 + "<div class=\"tasks\">" + taskRows + "</div>"

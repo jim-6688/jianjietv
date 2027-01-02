@@ -196,13 +196,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // 分类设置里切换天气配色 / 粒子效果 / 天气壁纸联动时立即生效，不必等半小时刷新。
         if (previous == null || previous.weatherThemeLink != cfg.weatherThemeLink
                 || previous.weatherEffects != cfg.weatherEffects
-                || previous.weatherWallpaperLink != cfg.weatherWallpaperLink) {
+                || previous.weatherWallpaperLink != cfg.weatherWallpaperLink
+                || !previous.lowSpecMode.equals(cfg.lowSpecMode)) {
             String condition = lastWeatherCondition != null
                     ? lastWeatherCondition : WeatherPalette.savedCondition(this);
             applyWeatherTheme(condition);
         }
         applyFamilyAlbum();
         configureMagicWallpaper();
+        applyClockTexture();
         updateFavoriteButton();
     }
 
@@ -215,22 +217,41 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         if (!album.isEmpty()) wallpaperPlayer.setFiles(album);
     }
 
+    /** Effective low-spec downgrade: forced "on", or "auto" on a low-RAM TV. */
+    private boolean isLowSpec() {
+        if (cfg == null) return false;
+        if ("on".equals(cfg.lowSpecMode)) return true;
+        if (!"auto".equals(cfg.lowSpecMode)) return false;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            return am != null && am.isLowRamDevice();
+        } catch (RuntimeException ignored) {
+            return false;
+        }
+    }
+
     /** 神奇壁纸：允许开关 + 强度，低内存 / reduced_motion / 关闭动效时自动降级为隐藏。 */
     private void configureMagicWallpaper() {
         if (magicWallpaper == null || cfg == null) return;
-        boolean lowRam = false;
-        try {
-            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
-            lowRam = am != null && am.isLowRamDevice();
-        } catch (RuntimeException ignored) {
-            // keep magic wallpaper available if the service is unavailable
-        }
-        boolean on = cfg.magicWallpaper && cfg.animations && !cfg.reducedMotion && !lowRam;
-        magicWallpaper.configure(on, cfg.magicIntensity);
+        lowSpecActive = isLowSpec();
+        boolean on = cfg.magicWallpaper && cfg.animations && !cfg.reducedMotion && !lowSpecActive;
+        magicWallpaper.configure(on, lowSpecActive ? 0 : cfg.magicIntensity);
+        magicWallpaper.setSelectionStyle(cfg.magicSelection && !lowSpecActive);
         String condition = lastWeatherCondition != null
                 ? lastWeatherCondition : WeatherPalette.savedCondition(this);
         magicWallpaper.setWeatherCondition(condition);
         if (resumed) magicWallpaper.start(); else magicWallpaper.stop();
+    }
+
+    /** Top-bar clock texture: light glass rim or denser frosted capsule. */
+    private void applyClockTexture() {
+        View clock = findViewById(R.id.clock);
+        if (clock == null || cfg == null) return;
+        boolean frosted = "frosted".equals(cfg.clockTexture);
+        clock.setBackgroundResource(frosted ? R.drawable.clock_frosted_bg : R.drawable.clock_glass_bg);
+        int padX = Math.max(2, Math.round(5f * density));
+        int padY = Math.max(1, Math.round(2f * density));
+        clock.setPadding(padX, padY, padX, padY);
     }
 
     /** 设置抽屉「播放历史」入口：和顶栏时钟按钮走同一个历史页。 */
@@ -483,6 +504,20 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      * reach Home after onPause, when that key opened another app, and must not start the clock over the app.
      */
     private boolean resumed;
+    /** Short remote navigation click (key_sounds), released in onDestroy. */
+    private android.media.ToneGenerator keyTone;
+    /** Effective low-spec downgrade (explicit "on", or "auto" on a low-RAM TV). */
+    private boolean lowSpecActive;
+    /** Removable storage mount reminder (usb_reminder). */
+    private final BroadcastReceiver usbReceiver = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (resumed && cfg != null && cfg.usbReminder
+                    && Intent.ACTION_MEDIA_MOUNTED.equals(intent.getAction())) {
+                Toast.makeText(context, R.string.usb_reminder_text, Toast.LENGTH_LONG).show();
+            }
+        }
+    };
     /** Rebuild the tiles on the way back to Home only when apps changed meanwhile (TileRefresh). */
     private final TileRefresh tileRefresh = new TileRefresh();
     /** PackageManager's change counter at the last rebuild, to catch a package broadcast that never arrived. */
@@ -729,10 +764,11 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         sky = findViewById(R.id.sky);
         sky.setIntensity(cfg.skyIntensity);
         weatherEffects = findViewById(R.id.weatherEffects);
-        if (!cfg.weatherEffects) weatherEffects.setVisibility(View.GONE);
+        if (!cfg.weatherEffects || isLowSpec()) weatherEffects.setVisibility(View.GONE);
         magicWallpaper = findViewById(R.id.magicWallpaper);
         applyFamilyAlbum();
         configureMagicWallpaper();
+        applyClockTexture();
         glass = findViewById(R.id.glass);
         glass.setStyle(cfg.glassStyle);
         if (festive) glass.setAccent(festival.accentColor());
@@ -1203,6 +1239,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             } else {
                 registerReceiver(wakeReceiver, new IntentFilter(Intent.ACTION_SCREEN_ON));
             }
+        }
+        IntentFilter usbFilter = new IntentFilter(Intent.ACTION_MEDIA_MOUNTED);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            registerReceiver(usbReceiver, usbFilter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(usbReceiver, usbFilter);
         }
 
         // From the application, not this activity: on Android 12 a ConnectivityManager keeps the context it was
@@ -1948,7 +1990,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         cancelHoldOk();
         if (gameDay != null) gameDay.shutdown();
         unregisterReceiver(packageReceiver);
+        unregisterReceiver(usbReceiver);
         if (openOnStartOnWake) unregisterReceiver(wakeReceiver);
+        if (keyTone != null) {
+            keyTone.release();
+            keyTone = null;
+        }
         wallpaperPlayer.close();
         ConnectivityManager cm = getApplicationContext().getSystemService(ConnectivityManager.class);   // as registered
         TvInputManager tim = (TvInputManager) getSystemService(TV_INPUT_SERVICE);
@@ -2237,7 +2284,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         weatherPalette = cfg.weatherThemeLink
                 ? WeatherPalette.of(this, condition, cfg.weatherPalette) : null;
         if (weatherEffects != null) {
-            weatherEffects.setPalette(cfg.weatherThemeLink && cfg.weatherEffects
+            weatherEffects.setPalette(cfg.weatherThemeLink && cfg.weatherEffects && !isLowSpec()
                     ? weatherPalette : null, cfg.reducedMotion, cfg.animations);
         }
         if (magicWallpaper != null) magicWallpaper.setWeatherCondition(condition);
@@ -2336,8 +2383,31 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         }
     }
 
+    private static boolean isNavigationKey(int code) {
+        return code == KeyEvent.KEYCODE_DPAD_LEFT || code == KeyEvent.KEYCODE_DPAD_RIGHT
+                || code == KeyEvent.KEYCODE_DPAD_UP || code == KeyEvent.KEYCODE_DPAD_DOWN
+                || code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER
+                || code == KeyEvent.KEYCODE_BACK;
+    }
+
+    /** Optional short key click; no audio asset or extra permission needed. */
+    private void playKeyClick() {
+        try {
+            if (keyTone == null) keyTone = new android.media.ToneGenerator(
+                    android.media.AudioManager.STREAM_MUSIC, 22);
+            keyTone.startTone(android.media.ToneGenerator.TONE_DTMF_0, 22);
+        } catch (RuntimeException ignored) {
+            // Audio hardware may be unavailable; navigation continues silently.
+        }
+    }
+
     @Override
     public boolean dispatchKeyEvent(KeyEvent event) {
+        if (resumed && cfg != null && cfg.keySounds
+                && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0
+                && isNavigationKey(event.getKeyCode())) {
+            playKeyClick();
+        }
         // 首页横向菜单：左右键切 Tab、上下键在菜单与内容间移动；其余交回原桌面逻辑。
         if (homeTabs != null && homeTabs.onKey(event)) return true;
         // 影视内容页 / 右侧设置抽屉打开时，返回键先收起，不吃掉其它方向键。
@@ -2876,6 +2946,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             glass.setAccent(accent);
         }
         if (magicWallpaper != null) {
+            magicWallpaper.setSelectionRect(r);
             magicWallpaper.setFocusAnchor(r.exactCenterX(), r.exactCenterY());
             int weatherAccent = weatherGlassAccent();
             magicWallpaper.setFocusTone(accent != 0 ? accent
@@ -3499,6 +3570,13 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         // escapes up into the top bar. Mid-row moves fall through to the default focus search.
         if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
             boolean forward = rtlAppGrid ? keyCode == KeyEvent.KEYCODE_DPAD_LEFT : keyCode == KeyEvent.KEYCODE_DPAD_RIGHT;
+            if (cfg != null && cfg.rowWrap && (cfg.dockOnly || singleRow)) {
+                int last = adapter.focusablePosition(count - 1);
+                if ((forward && position >= last) || (!forward && position <= 0)) {
+                    focusTile(forward ? 0 : last);
+                    return true;
+                }
+            }
             if (forward && position == adapter.focusablePosition(count - 1) && adapter.isLibraryAt(count)) {
                 focusLibrary();
                 return true;

@@ -308,4 +308,24 @@
     <string name="task_panel_running">Running: %1$s…</string>
     <string name="task_panel_result">%1$s: %2$s</string>
     <string name="task_panel_empty">No task has run yet.</string>
+    <string name="magic_selection_label">Magic selection outline</string>
+    <string name="clock_texture_label">Clock texture</string>
+    <string name="row_wrap_label">Wrap row focus</string>
+    <string name="key_sounds_label">Remote key sounds</string>
+    <string name="low_spec_mode_label">Low-spec downgrade</string>
+    <string name="usb_reminder_label">USB drive reminder</string>
+    <string name="diagnostics_label">Diagnostics report</string>
+    <string name="restore_hidden_apps_label">Restore hidden apps</string>
+    <string name="clock_texture_glass">Glass</string>
+    <string name="clock_texture_frosted">Frosted</string>
+    <string name="low_spec_auto">Auto</string>
+    <string name="low_spec_on">Simplified</string>
+    <string name="low_spec_off">Full</string>
+    <string name="remote_keys_summary_fmt">%1$d remote key(s) mapped</string>
+    <string name="usb_reminder_text">Removable storage detected. Open the file manager to install an APK if needed.</string>
+    <string name="restore_hidden_apps_done">Hidden apps and custom order restored</string>
+    <string name="diagnostics_title">Diagnostics report</string>
+    <string name="diagnostics_copy">Copy report</string>
+    <string name="diagnostics_copied">Report copied (no passwords, Wi-Fi names or public IPs)</string>
+    <string name="diagnostics_hint">Local device information only; no passwords, Wi-Fi names or public IPs.</string>
 </resources>
