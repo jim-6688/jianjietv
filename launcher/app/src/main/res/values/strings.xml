@@ -279,4 +279,16 @@
     <string name="settings_reset_done">On-TV settings restored to defaults</string>
     <string name="about_version_fmt">Leading Desktop %1$s (%2$d)</string>
     <string name="film_current_fmt">VOD: %1$s\nLive: %2$s</string>
+    <string name="control_center_title">Control centre</string>
+    <string name="control_center_system">System &amp; guard</string>
+    <string name="control_center_open">Control centre</string>
+    <string name="control_phone_scan">Phone pairing</string>
+    <string name="control_check_update">Check for updates</string>
+    <string name="control_guard">Home guard</string>
+    <string name="control_guard_default">Default home</string>
+    <string name="control_guard_guard">Guard / custom</string>
+    <string name="control_update_latest">You are on the latest version %1$s</string>
+    <string name="control_update_found">Update available: %1$s</string>
+    <string name="control_update_failed">Could not reach the update service</string>
+    <string name="control_open_in_browser">Open download page</string>
 </resources>

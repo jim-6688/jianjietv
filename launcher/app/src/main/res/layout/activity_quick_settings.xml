@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Quick settings opened by the remote's Settings button: the Inputs dropdown's glass panel, placed
-     under the Settings pill so it lines up on Home and sits top right over any app. -->
+<!-- Control centre opened by the remote's Settings key (settings_key_panel) or the top-bar / settings entry.
+     Two glass columns: quick desktop actions and system / guard rows, over Home or the app currently playing. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/scrim"
     android:layout_width="match_parent"
@@ -9,20 +9,75 @@
     <LinearLayout
         android:id="@+id/panel"
         android:layout_width="wrap_content"
-        android:minWidth="220dp"
         android:layout_height="wrap_content"
         android:layout_gravity="top|end"
-        android:layout_marginTop="105dp"
-        android:layout_marginEnd="56dp"
-        android:orientation="vertical"
+        android:layout_marginTop="96dp"
+        android:layout_marginEnd="40dp"
+        android:orientation="horizontal"
+        android:gravity="top"
         android:background="@drawable/glass_panel"
-        android:padding="6dp"
+        android:padding="16dp"
         android:elevation="12dp">
 
         <LinearLayout
-            android:id="@+id/rows"
-            android:layout_width="match_parent"
+            android:layout_width="300dp"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/control_center_title"
+                android:textColor="#F2FFFFFF"
+                android:textSize="22sp"
+                android:fontFamily="@string/font_medium" />
+
+            <LinearLayout
+                android:id="@+id/rows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:background="#33FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="250dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginBottom="10dp"
+                android:text="@string/control_center_system"
+                android:textColor="#F2FFFFFF"
+                android:textSize="22sp"
+                android:fontFamily="@string/font_medium" />
+
+            <LinearLayout
+                android:id="@+id/systemRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:id="@+id/versionText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="10dp"
+                android:textColor="#A6FFFFFF"
+                android:textSize="13sp"
+                android:fontFamily="@string/font_body" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

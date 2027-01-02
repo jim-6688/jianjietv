@@ -466,6 +466,13 @@
                     android:nextFocusDown="@+id/grid" />
 
                 <TextView
+                    android:id="@+id/btnControl"
+                    style="@style/TopButtonIcon"
+                    android:contentDescription="@string/control_center_open"
+                    android:drawableStart="@drawable/ic_control_center"
+                    android:nextFocusDown="@+id/grid" />
+
+                <TextView
                     android:id="@+id/btnSettings"
                     style="@style/TopButtonLarge"
                     android:text="@string/settings"
@@ -497,98 +504,153 @@
             android:layout_marginStart="0dp"
             android:layout_marginTop="24dp"
             android:background="@drawable/frosted_panel"
-                android:padding="24dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:visibility="gone">
+            android:padding="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/weatherLeft"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:id="@+id/weatherLeft"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/homeWeatherGlyph"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="14dp"
+                        android:textColor="#FFFFFFFF"
+                        android:textSize="76sp"
+                        android:fontFamily="@string/font_regular"
+                        android:includeFontPadding="false"
+                        android:shadowColor="#80000000"
+                        android:shadowDx="0"
+                        android:shadowDy="3"
+                        android:shadowRadius="14" />
 
                     <LinearLayout
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
-                        <TextView
-                            android:id="@+id/homeWeatherGlyph"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginEnd="24dp"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="96sp"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/homeWeatherTemp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textColor="#FFFFFFFF"
+                                android:textSize="76sp"
+                                android:fontFamily="@string/font_light"
+                                android:letterSpacing="-0.04"
+                                android:includeFontPadding="false"
+                                android:shadowColor="#80000000"
+                                android:shadowDx="0"
+                                android:shadowDy="3"
+                                android:shadowRadius="14" />
+
+                            <TextView
+                                android:id="@+id/homeWeatherCondition"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_marginBottom="12dp"
+                                android:textColor="#E6FFFFFF"
+                                android:textSize="22sp"
+                                android:fontFamily="@string/font_regular"
+                                android:shadowColor="#80000000"
+                                android:shadowDx="0"
+                                android:shadowDy="2"
+                                android:shadowRadius="10" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/homeWeatherCity"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:singleLine="true"
+                            android:ellipsize="end"
+                            android:textColor="#D9FFFFFF"
+                            android:textSize="20sp"
                             android:fontFamily="@string/font_regular"
-                            android:includeFontPadding="false"
+                            android:letterSpacing="0.04"
                             android:shadowColor="#80000000"
                             android:shadowDx="0"
-                            android:shadowDy="3"
-                            android:shadowRadius="14" />
-
-                        <TextView
-                            android:id="@+id/homeWeatherTemp"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:textColor="#FFFFFFFF"
-                            android:textSize="96sp"
-                            android:fontFamily="@string/font_light"
-                            android:letterSpacing="-0.04"
-                            android:includeFontPadding="false"
-                            android:shadowColor="#80000000"
-                            android:shadowDx="0"
-                            android:shadowDy="3"
-                            android:shadowRadius="14" />
+                            android:shadowDy="2"
+                            android:shadowRadius="10" />
                     </LinearLayout>
-
-                    <TextView
-                        android:id="@+id/homeWeatherCity"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:singleLine="true"
-                        android:ellipsize="end"
-                        android:textColor="#E6FFFFFF"
-                        android:textSize="24sp"
-                        android:fontFamily="@string/font_regular"
-                        android:letterSpacing="0.05"
-                        android:shadowColor="#80000000"
-                        android:shadowDx="0"
-                        android:shadowDy="2"
-                        android:shadowRadius="10" />
                 </LinearLayout>
 
-                <View
-                    android:id="@+id/weatherDivider"
-                    android:layout_width="1dp"
-                    android:layout_height="88dp"
-                    android:layout_marginStart="24dp"
-                    android:layout_marginEnd="24dp"
-                    android:background="#40FFFFFF" />
-
-                <!-- 3 天预报（今天/明天/后天），取不到数据时整列隐藏。 -->
+                <!-- 湿度 / 空气质量 / 风力 / 更新时间胶囊，缺字段时由代码隐藏。 -->
                 <LinearLayout
-                    android:id="@+id/homeWeatherDays"
+                    android:id="@+id/homeWeatherMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:visibility="gone">
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/homeWeatherDay0"
-                        style="@style/WeatherDay" />
+                        android:id="@+id/homeWeatherHumidity"
+                        style="@style/WeatherMeta"
+                        android:visibility="gone" />
 
                     <TextView
-                        android:id="@+id/homeWeatherDay1"
-                        style="@style/WeatherDay" />
+                        android:id="@+id/homeWeatherQuality"
+                        style="@style/WeatherMeta"
+                        android:visibility="gone" />
 
                     <TextView
-                        android:id="@+id/homeWeatherDay2"
-                        style="@style/WeatherDay" />
+                        android:id="@+id/homeWeatherWind"
+                        style="@style/WeatherMeta"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/homeWeatherUpdated"
+                        style="@style/WeatherMeta"
+                        android:visibility="gone" />
                 </LinearLayout>
             </LinearLayout>
+
+            <View
+                android:id="@+id/weatherDivider"
+                android:layout_width="1dp"
+                android:layout_height="88dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginEnd="20dp"
+                android:background="#40FFFFFF" />
+
+            <LinearLayout
+                android:id="@+id/homeWeatherDays"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/homeWeatherDay0"
+                    style="@style/WeatherDay" />
+
+                <TextView
+                    android:id="@+id/homeWeatherDay1"
+                    style="@style/WeatherDay" />
+
+                <TextView
+                    android:id="@+id/homeWeatherDay2"
+                    style="@style/WeatherDay" />
+            </LinearLayout>
+        </LinearLayout>
 
         <!-- The wrapper clips at the grid's edge; the grid itself must not clip so scaled tiles can overflow their cells. -->
         <FrameLayout

@@ -109,6 +109,10 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private String replaceSlotKey;
     /** Sent by QuickSettingsActivity: open Launcher settings from here so Home rebuilds when they close. */
     static final String ACTION_LAUNCHER_SETTINGS = "com.gathin.tvhome.action.LAUNCHER_SETTINGS";
+    /** Sent by the control centre: open the settings drawer's phone pairing page (QR code). */
+    static final String ACTION_PHONE_SCAN = "com.gathin.tvhome.action.PHONE_SCAN";
+    /** Sent by the control centre: open playback history on Home. */
+    static final String ACTION_HISTORY = "com.gathin.tvhome.action.HISTORY";
     /** Sent by the "library" action word of app_keys: open the App library over Home (needs app_library). */
     static final String ACTION_APP_LIBRARY = "com.gathin.tvhome.action.APP_LIBRARY";
     /** The system input switcher, forwarded here by InputsRequestActivity while handle_view_inputs is on. */
@@ -292,7 +296,14 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private View homeWeather;
     private TextView homeWeatherGlyph;
     private TextView homeWeatherTemp;
+    private TextView homeWeatherCondition;
     private TextView homeWeatherCity;
+    private TextView homeWeatherHumidity;
+    private TextView homeWeatherQuality;
+    private TextView homeWeatherWind;
+    private TextView homeWeatherUpdated;
+    /** 天气卡背景随 dock_opacity 调节，同时按天气色动态描边。 */
+    private int weatherCardAlpha = 255;
     /** 天气卡片右侧的 3 天预报列（今天/明天/后天），取不到数据时整列隐藏。 */
     private View homeWeatherDays;
     private final TextView[] homeWeatherDayRows = new TextView[3];
@@ -719,7 +730,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         homeWeather = findViewById(R.id.homeWeather);
         homeWeatherGlyph = findViewById(R.id.homeWeatherGlyph);
         homeWeatherTemp = findViewById(R.id.homeWeatherTemp);
+        homeWeatherCondition = findViewById(R.id.homeWeatherCondition);
         homeWeatherCity = findViewById(R.id.homeWeatherCity);
+        homeWeatherHumidity = findViewById(R.id.homeWeatherHumidity);
+        homeWeatherQuality = findViewById(R.id.homeWeatherQuality);
+        homeWeatherWind = findViewById(R.id.homeWeatherWind);
+        homeWeatherUpdated = findViewById(R.id.homeWeatherUpdated);
         homeWeatherDays = findViewById(R.id.homeWeatherDays);
         homeWeatherLeft = findViewById(R.id.weatherLeft);
         homeWeatherDivider = findViewById(R.id.weatherDivider);
@@ -1014,6 +1030,8 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             if (launcherSettingsButton) openSettingsDrawer();
             else open(systemIntent(Settings.ACTION_SETTINGS));
         });
+        final View btnControl = findViewById(R.id.btnControl);
+        if (btnControl != null) btnControl.setOnClickListener(v -> openControlCenter());
         btnReorder = findViewById(R.id.btnReorder);
         btnReorder.setOnClickListener(v -> toggleReorder());
         btnReorder.setVisibility(cfg.reorderButton ? View.VISIBLE : View.GONE);
@@ -1106,6 +1124,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         btnWifi.setOnKeyListener(pillKeys);
         btnVpn.setOnKeyListener(pillKeys);
         btnSettings.setOnKeyListener(pillKeys);
+        if (btnControl != null) btnControl.setOnKeyListener(pillKeys);
         btnReorder.setOnKeyListener(pillKeys);
         btnLibraryTop.setOnKeyListener(pillKeys);
         if (btnFilmHub != null) btnFilmHub.setOnKeyListener(pillKeys);
@@ -1113,6 +1132,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         for (View button : topAppButtons) button.setOnKeyListener(pillKeys);
         if (advancedEffects) {
             List<View> pills = new ArrayList<>(Arrays.asList(btnInputs, btnWifi, btnVpn, btnReorder, btnLibraryTop, btnSettings));
+            if (btnControl != null) pills.add(btnControl);
             if (btnFilmHub != null) pills.add(btnFilmHub);
             if (btnHistory != null) pills.add(btnHistory);
             pills.addAll(topAppButtons);
@@ -1233,9 +1253,15 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     }
 
     private boolean openLauncherSettingsIfAsked(Intent intent) {
-        if (intent == null || !ACTION_LAUNCHER_SETTINGS.equals(intent.getAction())) return false;
+        if (intent == null) return false;
+        String action = intent.getAction();
+        if (!ACTION_LAUNCHER_SETTINGS.equals(action)
+                && !ACTION_PHONE_SCAN.equals(action)
+                && !ACTION_HISTORY.equals(action)) return false;
         setIntent(new Intent(Intent.ACTION_MAIN));
-        openSettingsDrawer();
+        if (ACTION_LAUNCHER_SETTINGS.equals(action)) openSettingsDrawer();
+        else if (ACTION_PHONE_SCAN.equals(action)) openSettingsDrawer(5);   // 手机连接：二维码与局域网地址
+        else if (homeTabs != null) getWindow().getDecorView().post(() -> homeTabs.openHistory());
         return true;
     }
 
@@ -1466,11 +1492,22 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
 
     /** 桌面设置：首页里贴右侧滑出，不再启动独立窗口。 */
     private void openSettingsDrawer() {
+        openSettingsDrawer(0);
+    }
+
+    private void openSettingsDrawer(int page) {
         if (isFinishing() || isDestroyed()) return;
         if (homeDrawer == null) {
             homeDrawer = new HomeDrawer(this, root, drawerCallback);
         }
-        homeDrawer.showSettings();
+        homeDrawer.showSettings(page);
+    }
+
+    /** 顶栏「控制中心」图标：双栏快捷面板，不影响背后播放。 */
+    private void openControlCenter() {
+        if (isFinishing() || isDestroyed()) return;
+        startActivity(new Intent(this, QuickSettingsActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
     /** 设置抽屉的「信号源」入口：抽屉已收起，弹出和顶栏按钮一样的输入源菜单。 */
@@ -1948,8 +1985,9 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
      */
     private void applyCardOpacity(Config cfg) {
         int alpha = Math.round(cfg.dockOpacity * 255f / 100f);
+        weatherCardAlpha = alpha;
         applyBgAlpha(findViewById(R.id.topBar), alpha);
-        applyBgAlpha(findViewById(R.id.homeWeather), alpha);
+        styleWeatherCard();
     }
 
     /** 顶栏实色条的底边：右侧抽屉面板从这里开始，不盖住顶栏按钮。 */
@@ -2040,73 +2078,111 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         v.setBackground(copy);
     }
 
+    /** 冷启动先铺磁盘缓存立即可见，再后台单次请求刷新；失败保留现有卡片，不闪空。 */
     private void loadHomeWeather() {
         if (homeWeather == null || weatherFetching) return;
+        HomeWeather.Report cached = HomeWeather.cached(this);
+        if (cached != null) renderWeather(cached);
         weatherFetching = true;
         java.util.Calendar started = java.util.Calendar.getInstance();
         weatherFetchedMinute = Sky.minuteOfDay(started.get(java.util.Calendar.HOUR_OF_DAY),
                 started.get(java.util.Calendar.MINUTE));
         new Thread(() -> {
-            HomeWeather.Snapshot snap = HomeWeather.snapshot(MainActivity.this);
-            java.util.List<HomeWeather.Day> days = HomeWeather.days(MainActivity.this);
+            HomeWeather.Report fresh = HomeWeather.fetch(MainActivity.this);
             weatherFetching = false;
-            if (snap == null) return;
-            runOnUiThread(() -> {
-                // Drive the weather wallpaper: same palette, tinted by today's condition, day/night by clock.
-                lastWeatherCondition = snap.condition;
-                WeatherPalette.saveCondition(MainActivity.this, snap.condition);
-                applyWeatherTheme(snap.condition);
-                // 图标和温度用彩色：图标按天气上色，温度按冷热上色。
-                if (homeWeatherGlyph != null) {
-                    homeWeatherGlyph.setText(snap.glyph);
-                    homeWeatherGlyph.setTextColor(glyphColor(snap.glyph));
-                }
-                if (homeWeatherTemp != null) {
-                    homeWeatherTemp.setText(snap.temp + "°");
-                    homeWeatherTemp.setTextColor(tempColor(snap.temp));
-                }
-                if (homeWeatherCity != null) {
-                    String sub = snap.city;
-                    if (!snap.condition.isEmpty()) {
-                        sub = sub.isEmpty() ? snap.condition : sub + " · " + snap.condition;
-                    }
-                    homeWeatherCity.setText(sub);
-                }
-                // 右侧 3 天预报：有几行填几行，一行都没有就整列隐藏，卡片回到单栏宽度。
-                boolean hasDays = days != null && !days.isEmpty();
-                if (homeWeatherDays != null) {
-                    if (!hasDays) {
-                        homeWeatherDays.setVisibility(View.GONE);
-                    } else {
-                        for (int i = 0; i < homeWeatherDayRows.length; i++) {
-                            TextView row = homeWeatherDayRows[i];
-                            if (row == null) continue;
-                            if (i < days.size()) {
-                                row.setText(dayLine(days.get(i)));
-                                row.setVisibility(View.VISIBLE);
-                            } else {
-                                row.setVisibility(View.GONE);
-                            }
-                        }
-                        homeWeatherDays.setVisibility(View.VISIBLE);
-                    }
-                }
-                // 没有预报时连竖线一起去掉；卡片宽度由 wrap_content 跟随实际内容。
-                if (homeWeatherDivider != null) homeWeatherDivider.setVisibility(hasDays ? View.VISIBLE : View.GONE);
-                homeWeather.setVisibility(View.VISIBLE);
-                // 竖线高度跟随左侧实况（或右侧预报）实测高度，卡片因此按内容自适应，不留固定空白。
-                if (homeWeatherDivider != null && homeWeatherLeft != null) {
-                    homeWeather.post(() -> {
-                        int h = homeWeatherLeft.getHeight();
-                        if (hasDays && homeWeatherDays != null) h = Math.max(h, homeWeatherDays.getHeight());
-                        if (h <= 0) return;
-                        android.view.ViewGroup.LayoutParams lp = homeWeatherDivider.getLayoutParams();
-                        lp.height = Math.max(1, Math.round(h * 0.88f));
-                        homeWeatherDivider.setLayoutParams(lp);
-                    });
-                }
-            });
+            if (fresh == null) return;
+            runOnUiThread(() -> renderWeather(fresh));
         }).start();
+    }
+
+    private void renderWeather(HomeWeather.Report report) {
+        if (homeWeather == null || report == null) return;
+        // 同一份实况既填卡片，也驱动天气主题、粒子与壁纸筛选。
+        lastWeatherCondition = report.condition;
+        WeatherPalette.saveCondition(this, report.condition);
+        applyWeatherTheme(report.condition);
+        String glyph = HomeWeather.glyphCn(report.condition);
+        if (homeWeatherGlyph != null) {
+            homeWeatherGlyph.setText(glyph);
+            homeWeatherGlyph.setTextColor(glyphColor(glyph));
+        }
+        if (homeWeatherTemp != null) {
+            homeWeatherTemp.setText(report.temp + "°");
+            homeWeatherTemp.setTextColor(tempColor(report.temp));
+        }
+        if (homeWeatherCondition != null) {
+            homeWeatherCondition.setText(report.condition);
+            homeWeatherCondition.setVisibility(report.condition.isEmpty() ? View.GONE : View.VISIBLE);
+            homeWeatherCondition.setTextColor(glyphColor(glyph));
+        }
+        if (homeWeatherCity != null) {
+            String sub = report.city;
+            if (!report.parent.isEmpty() && !report.parent.equals(report.city)) {
+                sub = sub.isEmpty() ? report.parent : sub + " · " + report.parent;
+            }
+            homeWeatherCity.setText(sub);
+        }
+        meta(homeWeatherHumidity, report.humidity, "湿度 ");
+        meta(homeWeatherQuality, report.quality, "空气 ");
+        meta(homeWeatherWind, report.wind, "");
+        meta(homeWeatherUpdated, report.updated, "更新 ");
+
+        java.util.List<HomeWeather.Day> days = report.days;
+        boolean hasDays = days != null && !days.isEmpty();
+        if (homeWeatherDays != null) {
+            if (!hasDays) {
+                homeWeatherDays.setVisibility(View.GONE);
+            } else {
+                for (int i = 0; i < homeWeatherDayRows.length; i++) {
+                    TextView row = homeWeatherDayRows[i];
+                    if (row == null) continue;
+                    if (i < days.size()) {
+                        row.setText(dayLine(days.get(i)));
+                        row.setVisibility(View.VISIBLE);
+                    } else {
+                        row.setVisibility(View.GONE);
+                    }
+                }
+                homeWeatherDays.setVisibility(View.VISIBLE);
+            }
+        }
+        if (homeWeatherDivider != null) homeWeatherDivider.setVisibility(hasDays ? View.VISIBLE : View.GONE);
+        homeWeather.setVisibility(View.VISIBLE);
+        if (homeWeatherDivider != null && homeWeatherLeft != null) {
+            homeWeather.post(() -> {
+                int h = homeWeatherLeft.getHeight();
+                if (hasDays && homeWeatherDays != null) h = Math.max(h, homeWeatherDays.getHeight());
+                if (h <= 0) return;
+                android.view.ViewGroup.LayoutParams lp = homeWeatherDivider.getLayoutParams();
+                lp.height = Math.max(1, Math.round(h * 0.88f));
+                homeWeatherDivider.setLayoutParams(lp);
+            });
+        }
+    }
+
+    private static void meta(TextView view, String value, String prefix) {
+        if (view == null) return;
+        if (value == null || value.isEmpty() || "--".equals(value)) {
+            view.setVisibility(View.GONE);
+        } else {
+            view.setText(prefix + value);
+            view.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /** 玻璃底板 + 随天气主题色变化的细描边，透明度跟随 dock_opacity。 */
+    private void styleWeatherCard() {
+        if (homeWeather == null) return;
+        float density = getResources().getDisplayMetrics().density;
+        int accent = weatherGlassAccent();
+        int rgb = accent == 0 ? 0xFFFFFF : WeatherPalette.blend(0xFFFFFF, accent, 0.55f);
+        android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xE60A0E13, 0xC80A0E13});
+        d.setCornerRadius(24 * density);
+        d.setStroke(Math.max(1, Math.round(1.5f * density)), 0x66000000 | rgb);
+        d.setAlpha(weatherCardAlpha);
+        homeWeather.setBackground(d);
     }
 
     /**
@@ -2130,6 +2206,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
             int accent = weatherGlassAccent();
             glass.setAccent(accent, accent == 0 ? 0x40 : 0x50);
         }
+        styleWeatherCard();
     }
 
     /** A calm weather tint for the focus highlight; 0 keeps the built-in gold glass. */

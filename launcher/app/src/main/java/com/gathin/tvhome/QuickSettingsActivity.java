@@ -1,10 +1,14 @@
 package com.gathin.tvhome;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -12,17 +16,14 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * The panel the remote's Settings button opens when {@code settings_key_panel} is on (HomeKeyService):
- * a few glass rows under the Settings pill, over Home or whatever app is playing. Translucent and in a
- * task of its own, so the app behind keeps running and Back returns to it. Pressing Settings again
- * closes the panel.
+ * 控制中心：遥控器设置键（settings_key_panel 开启时）或首页顶栏 / 设置抽屉进入的玻璃双栏面板。
+ * 左栏是桌面快捷操作，右栏是系统设置与守护状态。独立 task，不打断背后正在播放的应用；按返回关闭。
  */
 public final class QuickSettingsActivity extends Activity {
     @Override
     protected void attachBaseContext(android.content.Context base) {
-        super.attachBaseContext(UiScale.wrap(LauncherLocale.wrap(base)));   // locale
+        super.attachBaseContext(UiScale.wrap(LauncherLocale.wrap(base)));
     }
-
 
     @Override
     protected void onCreate(Bundle state) {
@@ -32,23 +33,87 @@ public final class QuickSettingsActivity extends Activity {
             View panel = findViewById(R.id.panel);
             android.widget.FrameLayout.LayoutParams position =
                     (android.widget.FrameLayout.LayoutParams) panel.getLayoutParams();
-            position.gravity = android.view.Gravity.TOP | android.view.Gravity.LEFT;
+            position.gravity = Gravity.TOP | Gravity.LEFT;
             int inset = position.getMarginEnd();
             position.setMarginEnd(0);
             position.setMargins(inset, position.topMargin, 0, position.bottomMargin);
             panel.setLayoutParams(position);
         }
         findViewById(R.id.scrim).setOnClickListener(v -> finish());
-        LinearLayout rows = findViewById(R.id.rows);
-        addRow(rows, R.drawable.ic_settings, R.string.tv_settings, 0, SystemSettings.intent(this, Settings.ACTION_SETTINGS));
-        addRow(rows, R.drawable.ic_picture, R.string.quick_picture, 0, SystemSettings.intent(this, Settings.ACTION_DISPLAY_SETTINGS));
-        addRow(rows, R.drawable.ic_wifi, R.string.quick_network, 0, SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
-        addRow(rows, R.drawable.ic_apps, R.string.quick_apps, R.string.quick_apps_hint,
+
+        LinearLayout quick = findViewById(R.id.rows);
+        LinearLayout system = findViewById(R.id.systemRows);
+        addRow(quick, R.drawable.ic_home_settings_pill, R.string.launcher_settings, "",
+                homeIntent(MainActivity.ACTION_LAUNCHER_SETTINGS));
+        addRow(quick, R.drawable.ic_qr, R.string.control_phone_scan, "",
+                homeIntent(MainActivity.ACTION_PHONE_SCAN));
+        addRow(quick, R.drawable.ic_history_pill, R.string.playback_history, "",
+                homeIntent(MainActivity.ACTION_HISTORY));
+        addRow(quick, R.drawable.ic_input, R.string.signal_source, "",
+                homeIntent(MainActivity.ACTION_VIEW_INPUTS));
+        addRow(quick, R.drawable.ic_settings, R.string.control_check_update, "", this::checkUpdate);
+
+        addRow(system, R.drawable.ic_settings, R.string.tv_settings, "",
+                SystemSettings.intent(this, Settings.ACTION_SETTINGS));
+        addRow(system, R.drawable.ic_picture, R.string.quick_picture, "",
+                SystemSettings.intent(this, Settings.ACTION_DISPLAY_SETTINGS));
+        addRow(system, R.drawable.ic_wifi, R.string.quick_network, "",
+                SystemSettings.intent(this, Settings.ACTION_WIFI_SETTINGS));
+        addRow(system, R.drawable.ic_apps, R.string.quick_apps, "",
                 SystemSettings.intent(this, Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS));
-        // Through Home, so it rebuilds with the new choices when Launcher settings closes.
-        addRow(rows, R.drawable.ic_home_settings, R.string.launcher_settings, 0,
-                new Intent(this, MainActivity.class).setAction(MainActivity.ACTION_LAUNCHER_SETTINGS));
-        rows.getChildAt(0).requestFocus();
+        boolean isDefault = isDefaultHome();
+        addRow(system, isDefault ? R.drawable.ic_lock : R.drawable.ic_lock_open,
+                R.string.control_guard,
+                getString(isDefault ? R.string.control_guard_default : R.string.control_guard_guard),
+                SystemSettings.intent(this, Settings.ACTION_HOME_SETTINGS));
+
+        String version = "";
+        int code = 0;
+        try {
+            android.content.pm.PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            version = info.versionName == null ? "" : info.versionName;
+            code = info.versionCode;
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
+        ((TextView) findViewById(R.id.versionText))
+                .setText(getString(R.string.about_version_fmt, version, code));
+        quick.getChildAt(0).requestFocus();
+    }
+
+    private Intent homeIntent(String action) {
+        return new Intent(this, MainActivity.class).setAction(action);
+    }
+
+    private boolean isDefaultHome() {
+        try {
+            ResolveInfo info = getPackageManager().resolveActivity(
+                    new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME),
+                    PackageManager.MATCH_DEFAULT_ONLY);
+            return info != null && info.activityInfo != null
+                    && getPackageName().equals(info.activityInfo.packageName);
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    private void checkUpdate() {
+        UpdateChecker.check(this, (newer, message, url) -> {
+            if (isFinishing() || isDestroyed()) return;
+            AlertDialog.Builder builder = new AlertDialog.Builder(this)
+                    .setTitle(R.string.control_check_update)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null);
+            if (newer && url != null && !url.isEmpty()) {
+                builder.setNeutralButton(R.string.control_open_in_browser, (d, which) -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                    } catch (ActivityNotFoundException e) {
+                        Toast.makeText(this, R.string.not_available, Toast.LENGTH_SHORT).show();
+                    }
+                });
+            }
+            builder.show();
+        });
     }
 
     /** Settings pressed again while the panel is up. */
@@ -67,14 +132,8 @@ public final class QuickSettingsActivity extends Activity {
         overridePendingTransition(0, 0);
     }
 
-    private void addRow(LinearLayout rows, int icon, int title, int status, Intent target) {
-        View row = getLayoutInflater().inflate(R.layout.item_input, rows, false);
-        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
-        ((TextView) row.findViewById(R.id.title)).setText(title);
-        row.findViewById(R.id.dot).setVisibility(View.GONE);
-        TextView hint = row.findViewById(R.id.status);
-        if (status != 0) hint.setText(status);
-        else hint.setVisibility(View.GONE);
+    private void addRow(LinearLayout rows, int icon, int title, String status, Intent target) {
+        View row = inflateRow(rows, icon, getString(title), status);
         row.setOnClickListener(v -> {
             try {
                 startActivity(target.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -84,5 +143,21 @@ public final class QuickSettingsActivity extends Activity {
             finish();
         });
         rows.addView(row);
+    }
+
+    private void addRow(LinearLayout rows, int icon, int title, String status, Runnable action) {
+        View row = inflateRow(rows, icon, getString(title), status);
+        row.setOnClickListener(v -> action.run());
+        rows.addView(row);
+    }
+
+    private View inflateRow(LinearLayout rows, int icon, String title, String status) {
+        View row = getLayoutInflater().inflate(R.layout.item_control_row, rows, false);
+        ((ImageView) row.findViewById(R.id.icon)).setImageResource(icon);
+        ((TextView) row.findViewById(R.id.title)).setText(title);
+        TextView hint = row.findViewById(R.id.status);
+        if (status == null || status.isEmpty()) hint.setVisibility(View.GONE);
+        else hint.setText(status);
+        return row;
     }
 }

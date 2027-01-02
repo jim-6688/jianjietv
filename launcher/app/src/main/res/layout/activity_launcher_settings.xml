@@ -337,6 +337,12 @@
                             android:text="@string/signal_source" />
 
                         <TextView
+                            android:id="@+id/controlCenterChoice"
+                            style="@style/SettingsRow"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/control_center_open" />
+
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="10dp"

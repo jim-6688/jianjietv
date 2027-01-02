@@ -70,6 +70,11 @@ those categories are:
   instead (Remote & Inputs).
 - **Signal source** opens the TV's HDMI/tuner input picker, the same page the remote's input key shows
   (Remote & Inputs).
+- **Control centre** opens the two-column glass control panel (also reachable from the top-bar icon and,
+  when `settings_key_panel` is on, the remote's Settings key): desktop settings, phone pairing, playback
+  history, signal source and **Check for updates** on the left; TV settings, picture, network, apps and
+  Home guard status on the right. Updates only report the latest version, download link and SHA-256;
+  nothing is downloaded or installed automatically (Remote & Inputs).
 - **Film sources** opens the source list in the same drawer: pick a source for the film app, or scan the
   QR code with a phone on the same Wi-Fi to switch it or add a custom URL. A `.py` uploaded from the
   phone is a config source in its own right: it goes **above every built-in source** (newest upload
@@ -85,6 +90,10 @@ those categories are:
 - **Clock format** picks 12, 24 or **System**; **Weather city** takes a 9-digit itboy city code;
   **Weather theme colours**, **Weather particle effects** and **Match wallpapers to weather** toggle the
   weather-linked palette, particle layer and weather keyword preference (Time & Weather).
+- **Weather card** shows live temperature, condition, city/prefecture, humidity, air quality, wind and
+  update time next to a 3-day forecast on a frosted panel whose rim picks up the weather palette. A
+  single API call feeds both the card and the weather theme; the report is cached on disk so cold starts
+  render at once and a failed refresh keeps the previous reading instead of blanking the card.
 - **Open phone management page** shows the QR code and LAN URL for the phone's source/upload page
   (Phone connection).
 - **Reset on-TV settings** clears only the on-TV choices, leaving themes and film sources untouched

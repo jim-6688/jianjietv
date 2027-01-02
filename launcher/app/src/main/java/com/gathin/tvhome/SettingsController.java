@@ -62,6 +62,9 @@ final class SettingsController {
         /** 打开播放历史页。 */
         void openHistory();
 
+        /** 打开控制中心双栏面板。 */
+        void openControlCenter();
+
         /** 天气城市变更后立即刷新首页天气。 */
         void reloadHomeWeather();
     }
@@ -124,10 +127,17 @@ final class SettingsController {
     /** 桌面设置里选的轮换间隔（分钟），0 表示立即生效（固定不动）。 */
     private int wallpaperInterval;
 
+    private final int initialPage;
+
     SettingsController(Host host, View view) {
+        this(host, view, 0);
+    }
+
+    SettingsController(Host host, View view, int initialPage) {
         this.host = host;
         this.a = host.activity();
         this.view = view;
+        this.initialPage = Math.max(0, Math.min(PAGES.length - 1, initialPage));
         bind();
     }
 
@@ -192,6 +202,7 @@ final class SettingsController {
             refresh();
         });
         view.findViewById(R.id.filmSourcesChoice).setOnClickListener(v -> host.openSources());
+        view.findViewById(R.id.controlCenterChoice).setOnClickListener(v -> host.openControlCenter());
         view.findViewById(R.id.systemSettingsChoice).setOnClickListener(v -> host.openSystemSettings());
         view.findViewById(R.id.appLibraryChoice).setOnClickListener(v -> {
             host.close();
@@ -245,7 +256,7 @@ final class SettingsController {
         } catch (PackageManager.NameNotFoundException ignored) {
             version.setText("");
         }
-        selectPage(0);
+        selectPage(initialPage);
         refresh();
     }
 
@@ -615,8 +626,10 @@ final class SettingsController {
                     + a.getString(on ? R.string.settings_on : R.string.settings_off));
         }
         if (weatherCityChoice != null) {
+            HomeWeather.Report report = HomeWeather.cached(a);
+            String city = report != null && !report.city.isEmpty() ? report.city + " · " : "";
             weatherCityChoice.setText(a.getString(R.string.weather_city_label) + "  ·  "
-                    + HomeWeather.readCity(a));
+                    + city + HomeWeather.readCity(a));
         }
         if (filmCurrentText != null) {
             String vod = FilmSourceSwitcher.currentName(a);

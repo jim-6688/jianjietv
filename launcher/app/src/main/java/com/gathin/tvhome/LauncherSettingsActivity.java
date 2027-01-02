@@ -76,6 +76,12 @@ public final class LauncherSettingsActivity extends Activity implements Settings
     }
 
     @Override
+    public void openControlCenter() {
+        startActivity(new Intent(this, QuickSettingsActivity.class));
+        finish();
+    }
+
+    @Override
     public void reloadHomeWeather() {
         // 兼容入口没有首页天气视图；回到桌面时会按新城市刷新。
     }

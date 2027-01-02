@@ -100,6 +100,13 @@ final class HomeDrawer implements SettingsController.Host, FilmSourcesPanel.Host
     }
 
     @Override
+    public void openControlCenter() {
+        close();
+        host.startActivity(new android.content.Intent(host, QuickSettingsActivity.class)
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
+    @Override
     public void reloadHomeWeather() {
         host.reloadHomeWeather();
     }
@@ -116,12 +123,17 @@ final class HomeDrawer implements SettingsController.Host, FilmSourcesPanel.Host
 
     /** 首页设置按钮：从右侧滑入设置页。 */
     void showSettings() {
+        showSettings(0);
+    }
+
+    /** 从控制中心直达指定分类（如「手机连接」扫码页）。 */
+    void showSettings(int page) {
         if (!pages.isEmpty()) return;
         changed = false;
         reorder = false;
         savedFocus = host.getCurrentFocus();
         View overlay = LayoutInflater.from(host).inflate(R.layout.activity_launcher_settings, root, false);
-        SettingsController controller = new SettingsController(this, overlay);
+        SettingsController controller = new SettingsController(this, overlay, page);
         Config config = Config.load(host);
         push(overlay, () -> controller.focusFirst(config));
     }
