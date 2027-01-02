@@ -227,7 +227,7 @@
     <string name="film_ops_section_actions">操作</string>
     <string name="film_ops_current">当前</string>
     <string name="film_ops_add">添加源</string>
-    <string name="film_ops_search">综合搜索</string>
+    <string name="film_ops_search">搜索</string>
     <string name="film_ops_switch_ok">已切换到 %1$s</string>
     <string name="film_ops_switch_fail">切换失败，请确认领先影视可用</string>
     <string name="film_ops_empty">暂无源</string>

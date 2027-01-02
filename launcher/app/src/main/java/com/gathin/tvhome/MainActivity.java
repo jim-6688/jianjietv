@@ -134,7 +134,7 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
     private HomeDrawer homeDrawer;
     /** 顶栏「影视」按钮打开的内容页：豆瓣海报墙整屏叠加层（不新开窗口）。 */
     private FilmHub filmHub;
-    /** 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 综合搜索。 */
+    /** 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 搜索。 */
     private HomeTabs homeTabs;
     private boolean initialMenuFocusDone;
     /** 记住直播源，回桌面时若变了就刷新「直播」Tab 的频道列表。 */

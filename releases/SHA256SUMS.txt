@@ -10,3 +10,4 @@ ce69a5d8ff44108d4f802f0c5815006d1ab62d27408990acc9c4623758675552 *releases/tvhom
 7ad080645408bef47977e59d585bd6bf3a0aae50bdc582724864243e5717b7b6 *releases/tvhome-4.3-release.apk
 45587dfec82ede3561e7bcc18bf7ff00b716307a6ecda14dd495ce7cc49ceaf4 *releases/tvhome-hijack-1.0.apk
 1840c24e1afb40ba162ffa243329cd8279cd08a3c768e4c1c0a51d46b8f7a816 *releases/tvhome-4.4-release.apk
+075a7c7f46b18d7b50d4a84fad6e33a0059ba5594da9768b2c56a8744ad38406 *releases/tvhome-4.4.1-release.apk

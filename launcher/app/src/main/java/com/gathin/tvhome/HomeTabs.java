@@ -32,7 +32,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 播放历史 | 综合搜索。
+ * 首页常驻横向菜单：桌面 | 直播 | 影视 | 剧集 | 综艺 | 音乐 | 儿童 | 纪录片 | 搜索（播放历史在顶栏）。
  *
  * <p>进入影视等分类 Tab 时隐藏整个顶栏、全屏显示，菜单黑底撑满全宽、清晰大字体（目标 28px，
  * 超出格宽自动降字号）；分类内容区顶部自带一行筛选条（维度与候选项均由该分类真实数据生成，
@@ -53,7 +53,7 @@ final class HomeTabs {
         void setWallpaperActive(boolean active);
     }
 
-    private static final String[] LABELS = {"桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "综合搜索"};
+    private static final String[] LABELS = {"桌面", "直播", "影视", "剧集", "综艺", "音乐", "儿童", "纪录片", "搜索"};
     private static final String[] EMOJI = {"🏠", "📡", "🎬", "📺", "🎤", "🎵", "🧒", "🎥", "🔍"};
     private static final int LIVE_TAB = 1;
     /** 播放历史不在横向菜单里，由顶栏「播放历史」按钮进入；编号排在菜单之后，与筛选数组的 9 项对齐。 */
@@ -345,7 +345,7 @@ final class HomeTabs {
     }
 
     private void fitMenuFonts() {
-        // 整行统一字号：按最宽标签的适配结果定一行的大小，避免「纪录片/综合搜索」比两字 Tab 小一圈。
+        // 整行统一字号：按最宽标签的适配结果定一行的大小，避免「纪录片/搜索」比两字 Tab 小一圈。
         int screenW = activity.getResources().getDisplayMetrics().widthPixels;
         int pad = menu.getPaddingStart() + menu.getPaddingEnd() + LABELS.length * px(12)
                 + (LABELS.length - 1) * px(1);
