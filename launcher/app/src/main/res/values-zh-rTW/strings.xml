@@ -139,4 +139,5 @@
     <string name="remote_shortcut_bind_title">綁定遙控按鍵</string>
     <string name="remote_shortcut_clear">清除該鍵綁定</string>
     <string name="remote_shortcut_bound">%1$s → %2$s</string>
+    <string name="remote_page_hint">點「遙控應用程式快捷鍵」為數字 1–4 與四色鍵綁定常用應用程式；選單鍵可直接呼出本設定。</string>
 </resources>

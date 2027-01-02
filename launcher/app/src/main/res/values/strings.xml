@@ -264,7 +264,7 @@
     <string name="app_library_label">Open app library</string>
     <string name="app_library_hint">Hold OK on a tile to move, rename or hide it · add apps here to the dock.</string>
     <string name="film_page_hint">VOD and live sources are maintained separately; aggregated sources live under Film sources.</string>
-    <string name="remote_page_hint">Remote shortcuts are configured in config.json (app_keys); the Menu key opens this drawer.</string>
+    <string name="remote_page_hint">Tap Remote app shortcuts to bind apps to keys 1–4 and the four colour keys; Menu opens this drawer.</string>
     <string name="clock_format_label">Clock format</string>
     <string name="weather_city_label">Weather city</string>
     <string name="weather_theme_link_label">Weather theme colours</string>

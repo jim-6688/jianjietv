@@ -1,7 +1,7 @@
 {
-  "version_name": "4.6",
-  "version_code": 26,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.6-release.apk",
-  "sha256": "62fecbc6ba1738fcf5d40a7bb2262f97bbcb40712d2d090934c7195d8b12b09b",
-  "notes": "通用音乐灵动岛（韵栖优先适配）、遥控应用快捷键、可编辑控制中心、外观明暗与手机端本地视频壁纸管理"
+  "version_name": "4.6.1",
+  "version_code": 27,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.6.1-release.apk",
+  "sha256": "c65548ea40a4c6f345f526299782d622e33747dedc31b06009e4850bc7764263",
+  "notes": "修正遥控快捷键设置说明文案；4.6 含通用音乐灵动岛（韵栖优先适配）、遥控应用快捷键、可编辑控制中心、外观明暗与手机端本地视频壁纸管理"
 }

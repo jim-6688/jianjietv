@@ -250,7 +250,7 @@
     <string name="app_library_label">打开应用库</string>
     <string name="app_library_hint">长按卡片确定可移动 / 改名 / 隐藏，也可在应用库中把应用加入底栏。</string>
     <string name="film_page_hint">点播源与直播源分开维护；多源聚合在「影视源」里勾选生成。</string>
-    <string name="remote_page_hint">遥控器应用快捷键在 config.json 的 app_keys 中配置；菜单键可直接呼出本设置。</string>
+    <string name="remote_page_hint">点「遥控应用快捷键」为数字 1–4 与四色键绑定常用应用；菜单键可直接呼出本设置。</string>
     <string name="clock_format_label">时钟格式</string>
     <string name="weather_city_label">天气城市</string>
     <string name="weather_theme_link_label">主题配色随天气联动</string>
