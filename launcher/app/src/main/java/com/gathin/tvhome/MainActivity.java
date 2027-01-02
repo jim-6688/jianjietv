@@ -815,6 +815,12 @@ public class MainActivity extends Activity implements AppAdapter.TileListener {
         heroDotsShown = cfg.cinematicDots;
         cinematicWhiteFocus = cfg.cinematicWhiteFocus;
         heroArtAlpha = cfg.cinematicArt / 100f;
+        // 4.8: soft gradient behind the app grid and bottom dock; skip when cinematic already has its own scrim.
+        View cardZoneScrim = findViewById(R.id.cardZoneScrim);
+        if (cardZoneScrim != null) {
+            cardZoneScrim.setVisibility(cfg.wallpaperFilter.avoidCardZone && !cinematic
+                    ? View.VISIBLE : View.GONE);
+        }
         if (cinematic) setUpCinematicShelf(cfg.cinematicScrim);
         // dock_title false: the name above the dock (and the cinematic lines under it) never shows; the glow
         // still follows the dock.

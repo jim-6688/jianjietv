@@ -86,7 +86,8 @@ final class SettingsController {
             R.id.flipClockChoice, R.id.clockSpectrumChoice,
             R.id.magicSelectionChoice, R.id.rowWrapChoice,
             R.id.keySoundsChoice, R.id.usbReminderChoice,
-            R.id.musicIslandChoice, R.id.controlContrastChoice
+            R.id.musicIslandChoice, R.id.controlContrastChoice,
+            R.id.wallpaperAvoidCardsChoice, R.id.wallpaperQualityChoice
     };
     private static final int[] TOGGLE_LABELS = {
             R.string.wallpaper_filter_label, R.string.dock_show_names_label,
@@ -96,7 +97,8 @@ final class SettingsController {
             R.string.flip_clock_label, R.string.clock_spectrum_label,
             R.string.magic_selection_label, R.string.row_wrap_label,
             R.string.key_sounds_label, R.string.usb_reminder_label,
-            R.string.music_island_label, R.string.control_contrast_label
+            R.string.music_island_label, R.string.control_contrast_label,
+            R.string.wallpaper_avoid_cards_label, R.string.wallpaper_quality_first_label
     };
     private static final String[] TOGGLE_KEYS = {
             Config.WALLPAPER_FILTER_KEY, Config.DOCK_SHOW_NAMES_KEY,
@@ -106,7 +108,8 @@ final class SettingsController {
             Config.FLIP_CLOCK_KEY, Config.CLOCK_SPECTRUM_KEY,
             Config.MAGIC_SELECTION_KEY, Config.ROW_WRAP_KEY,
             Config.KEY_SOUNDS_KEY, Config.USB_REMINDER_KEY,
-            Config.MUSIC_ISLAND_KEY, ControlLayout.CONTRAST_KEY
+            Config.MUSIC_ISLAND_KEY, ControlLayout.CONTRAST_KEY,
+            Config.WALLPAPER_AVOID_CARDS_KEY, Config.WALLPAPER_QUALITY_KEY
     };
     private static final int[] MAGIC_IDS = {R.id.magicLight, R.id.magicStandard, R.id.magicVivid};
     private static final int[] MAGIC_VALUES = {0, 1, 2};
@@ -261,7 +264,8 @@ final class SettingsController {
             toggleRows[i].setOnClickListener(v -> {
                 boolean on = !currentToggle(index, config);
                 choices.edit().putBoolean(TOGGLE_KEYS[index], on).apply();
-                if (index == 13 && on && !MusicSessionHub.listenerEnabled(a)) {
+                if (Config.MUSIC_ISLAND_KEY.equals(TOGGLE_KEYS[index]) && on
+                        && !MusicSessionHub.listenerEnabled(a)) {
                     Toast.makeText(a, a.getString(R.string.music_island_permission_fmt,
                             MusicSessionHub.enableCommand()), Toast.LENGTH_LONG).show();
                 }
@@ -430,22 +434,25 @@ final class SettingsController {
     private boolean currentToggle(int index, Config config) {
         String key = TOGGLE_KEYS[index];
         if (!choices.contains(key)) {
-            switch (index) {
-                case 0: return config.wallpaperFilter.enabled;
-                case 1: return config.dockShowNames;
-                case 2: return config.weatherThemeLink;
-                case 3: return config.weatherEffects;
-                case 4: return config.weatherWallpaperLink;
-                case 5: return config.magicWallpaper;
-                case 6: return config.familyAlbum;
-                case 7: return config.flipClock;
-                case 8: return config.clockSpectrum;
-                case 9: return config.magicSelection;
-                case 10: return config.rowWrap;
-                case 11: return config.keySounds;
-                case 12: return config.usbReminder;
-                case 13: return config.musicIsland;
-                default: return ControlLayout.highContrast(a);
+            switch (key) {
+                case Config.WALLPAPER_FILTER_KEY: return config.wallpaperFilter.enabled;
+                case Config.WALLPAPER_AVOID_CARDS_KEY: return config.wallpaperFilter.avoidCardZone;
+                case Config.WALLPAPER_QUALITY_KEY: return config.wallpaperFilter.highQualityFirst;
+                case Config.DOCK_SHOW_NAMES_KEY: return config.dockShowNames;
+                case Config.WEATHER_THEME_LINK_KEY: return config.weatherThemeLink;
+                case Config.WEATHER_EFFECTS_KEY: return config.weatherEffects;
+                case Config.WEATHER_WALLPAPER_LINK_KEY: return config.weatherWallpaperLink;
+                case Config.MAGIC_WALLPAPER_KEY: return config.magicWallpaper;
+                case Config.FAMILY_ALBUM_KEY: return config.familyAlbum;
+                case Config.FLIP_CLOCK_KEY: return config.flipClock;
+                case Config.CLOCK_SPECTRUM_KEY: return config.clockSpectrum;
+                case Config.MAGIC_SELECTION_KEY: return config.magicSelection;
+                case Config.ROW_WRAP_KEY: return config.rowWrap;
+                case Config.KEY_SOUNDS_KEY: return config.keySounds;
+                case Config.USB_REMINDER_KEY: return config.usbReminder;
+                case Config.MUSIC_ISLAND_KEY: return config.musicIsland;
+                case ControlLayout.CONTRAST_KEY: return ControlLayout.highContrast(a);
+                default: return true;
             }
         }
         return choices.getBoolean(key, true);

@@ -425,6 +425,10 @@
     <string name="wallpaper_fetch_keywords" translatable="false"></string>
     <integer name="wallpaper_min_long_edge">1280</integer>
     <integer name="wallpaper_min_short_edge">720</integer>
+    <!-- 4.8 acquisition policy (WallpaperAcquirePolicy): prefer 4K/2K/HEVC and high-bitrate sources,
+         and screen out bright or busy compositions behind the app grid and bottom dock. -->
+    <bool name="wallpaper_quality_first">true</bool>
+    <bool name="wallpaper_avoid_cards">true</bool>
     <!-- Weather-linked theme: sky photograph opacity, focus/ambient glow tint and a restrained
          particle layer follow the live weather and day/night from HomeWeather. A theme's
          "weather_palette" can override any condition's tokens; weather_wallpaper_link prefers

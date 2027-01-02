@@ -260,6 +260,8 @@
     <string name="settings_group_phone">Manage from phone</string>
     <string name="wallpaper_filter_label">Filter fetched wallpapers</string>
     <string name="wallpaper_fetch_limit_label">New wallpapers per fetch</string>
+    <string name="wallpaper_avoid_cards_label">Avoid app card area</string>
+    <string name="wallpaper_quality_first_label">Prefer high-quality wallpapers</string>
     <string name="dock_show_names_label">Show app names</string>
     <string name="app_library_label">Open app library</string>
     <string name="app_library_hint">Hold OK on a tile to move, rename or hide it · add apps here to the dock.</string>

@@ -248,6 +248,8 @@
     <string name="settings_group_phone">手机远程管理</string>
     <string name="wallpaper_filter_label">筛选联网获取的壁纸</string>
     <string name="wallpaper_fetch_limit_label">每次最多新增壁纸</string>
+    <string name="wallpaper_avoid_cards_label">避开应用卡片区域</string>
+    <string name="wallpaper_quality_first_label">优先获取高品质壁纸</string>
     <string name="dock_show_names_label">显示应用名称</string>
     <string name="app_library_label">打开应用库</string>
     <string name="app_library_hint">长按卡片确定可移动 / 改名 / 隐藏，也可在应用库中把应用加入底栏。</string>

@@ -85,7 +85,11 @@ those categories are:
 - **System settings** opens the TV's own settings app (the same page the menu's **TV system settings**
   row opens; About & Support).
 - **Filter fetched wallpapers** toggles the `WallpaperFilter` gate on online wallpaper/video fetching,
-  with **New wallpapers per fetch** set to 3, 6 or 10 (Appearance).
+  with **New wallpapers per fetch** set to 3, 6 or 10 (Appearance). **Avoid app card area** screens out
+  bright or busy compositions behind the app grid and bottom dock and adds a soft bottom scrim;
+  **Prefer high-quality wallpapers** ranks 4K/2K/HEVC video clips and 4K/2K stills ahead of
+  low-resolution ones (Appearance, 4.8). Built-in video wallpaper now begins with Apple's verified
+  4K SDR HEVC Aerial clips and falls back to the 2K AVC list.
 - **Magic roaming tiles** turns on the magic wallpaper layer (roaming tiles, soft full-screen colour
   wash, focus/weather/music tinting, automatic downgrade under reduced motion or low RAM), with
   **Roaming intensity** set to **Light**, **Standard** or **Vivid**; **Family album rotation** adds

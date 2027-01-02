@@ -28,8 +28,8 @@
 
 | 定制 | 说明 |
 |---|---|
-| **循环视频壁纸** | 几秒静音循环播放（media3 ExoPlayer），内置 Aerial 清单从 Apple CDN 在线拉取；`wallpaper_video_enabled` 开关，随时切回静态图 |
-| **静态壁纸** | Apple macOS 静态图默认、Bing 每日壁纸兜底；支持定时 / 随机 / 顺序轮换，联网拉取带缓存与体积上限保护 |
+| **循环视频壁纸** | 几秒静音循环播放（media3 ExoPlayer），内置 4K SDR HEVC Aerial 清单从 Apple CDN 在线拉取，2K AVC 兜底；`wallpaper_video_enabled` 开关，随时切回静态图 |
+| **静态壁纸** | Apple macOS 静态图默认、Bing 每日壁纸兜底；获取时优先高清并避开应用卡片区域的杂乱构图，支持定时 / 随机 / 顺序轮换，联网拉取带缓存与体积上限保护 |
 | **壁纸喜好** | 顶栏 ★ 一键收藏当前壁纸（复制持久化，不记路径）；设置里可固定某张、长按删除，或「只轮换喜好」 |
 | **桌面外观** | Dock 玻璃质感与透明度、圆角 / 间距可调、常显应用名；天气卡片、时钟屏保、模块卡片 |
 | **影视与网络信息** | 影视聚合与来源切换、海报加载、网络与运营商信息展示 |
@@ -53,7 +53,7 @@
 2. **按需停用**厂商遥测、广告服务、推荐内容和不需要的预装应用，使用的是 `pm disable-user`。
 3. **安装简洁桌面**，并将其设为默认 HOME。
 
-不想搭建编译环境：本仓库 `releases/` 目录附带可直接安装的 APK（[`tvhome-4.7-release.apk`](releases/tvhome-4.7-release.apk)），`adb install releases/tvhome-4.7-release.apk` 即可；同目录的影视应用与开机守护 APK 安装方式相同。
+不想搭建编译环境：本仓库 `releases/` 目录附带可直接安装的 APK（[`tvhome-4.8-release.apk`](releases/tvhome-4.8-release.apk)），`adb install releases/tvhome-4.8-release.apk` 即可；同目录的影视应用与开机守护 APK 安装方式相同。
 
 各品牌需要保留的系统组件不同。[操作提示词](PROMPT.md)会引导编程助手先检查实际设备，再确认你使用哪些应用和功能。
 

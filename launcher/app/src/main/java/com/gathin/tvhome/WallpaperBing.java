@@ -9,7 +9,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -139,15 +138,15 @@ final class WallpaperBing {
             List<WallpaperFilter.Entry> allowed = WallpaperFilter.candidatesWithWeatherFallback(raw, rules, true);
             Set<String> known = WallpaperFilter.seen(d);
             long stamp = now % 100000;
+            // 与 Apple 静态源共用获取策略：高品质优先、避开应用卡片区域的杂乱构图。
+            List<WallpaperAcquirePolicy.Pick> picks = WallpaperAcquirePolicy.pick(
+                    allowed, rules, known, "https://www.bing.com/", false);
             int added = 0;
-            for (WallpaperFilter.Entry e : allowed) {
-                if (added >= rules.limit) break;  // 每次新增不超过设置的条数上限
-                String key = WallpaperFilter.key(e.url);
-                if (known.contains(key)) continue;
+            for (WallpaperAcquirePolicy.Pick p : picks) {
                 File dest = new File(d, String.format("bing_%d_%d.jpg", stamp, added));
-                if (!download(e.url, dest, rules)) continue;
-                WallpaperFilter.remember(d, e.url);
-                known.add(key);
+                if (!WallpaperAcquirePolicy.writeImage(p.bytes, dest)) continue;
+                WallpaperFilter.remember(d, p.url);
+                known.add(WallpaperFilter.key(p.url));
                 added++;
             }
             trim(d);
@@ -244,7 +243,7 @@ final class WallpaperBing {
             conn.setInstanceFollowRedirects(true);
             if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return null;
             try (InputStream in = conn.getInputStream()) {
-                byte[] bytes = readAll(in);
+                byte[] bytes = WallpaperAcquirePolicy.readAll(in);
                 return bytes.length == 0 ? null : new String(bytes, StandardCharsets.UTF_8);
             }
         } catch (Exception e) {
@@ -255,43 +254,4 @@ final class WallpaperBing {
         }
     }
 
-    private static boolean download(String url, File dest, WallpaperFilter.Rules rules) {
-        HttpURLConnection conn = null;
-        try {
-            URL u = new URL(url);
-            conn = (HttpURLConnection) u.openConnection();
-            conn.setRequestProperty("User-Agent", UA);
-            conn.setRequestProperty("Referer", "https://www.bing.com/");
-            conn.setConnectTimeout(15_000);
-            conn.setReadTimeout(30_000);
-            conn.setInstanceFollowRedirects(true);
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
-            byte[] bytes = readAll(conn.getInputStream());
-            if (!WallpaperFilter.imageAccepted(bytes, rules)) return false;
-            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(bytes);
-            }
-            if (!tmp.renameTo(dest)) {
-                tmp.delete();
-                return false;
-            }
-            return true;
-        } catch (Exception e) {
-            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
-            tmp.delete();
-            Log.w(TAG, "Bing download failed " + url + ": " + e.getMessage());
-            return false;
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
-
-    private static byte[] readAll(InputStream in) throws java.io.IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-        return bos.toByteArray();
-    }
 }

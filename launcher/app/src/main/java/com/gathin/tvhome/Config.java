@@ -61,6 +61,9 @@ final class Config {
     static final String WEATHER_WALLPAPER_LINK_KEY = "weather_wallpaper_link";
     static final String WALLPAPER_FILTER_KEY = "wallpaper_filter_enabled";
     static final String WALLPAPER_FETCH_LIMIT_KEY = "wallpaper_fetch_limit";
+    /** 4.8 acquisition policy: avoid the app-card area and prefer high-quality still/video sources. */
+    static final String WALLPAPER_AVOID_CARDS_KEY = "wallpaper_avoid_cards";
+    static final String WALLPAPER_QUALITY_KEY = "wallpaper_quality_first";
     /** On-TV choices for the magic wallpaper, family album and flip-clock screensaver. */
     static final String MAGIC_WALLPAPER_KEY = "magic_wallpaper";
     static final String MAGIC_INTENSITY_KEY = "magic_wallpaper_intensity";
@@ -677,6 +680,8 @@ final class Config {
         boolean usbReminder = res.getBoolean(R.bool.usb_reminder);
         boolean musicIsland = res.getBoolean(R.bool.music_island);
         boolean wallpaperFilterEnabled = true;
+        boolean wallpaperAvoidCards = res.getBoolean(R.bool.wallpaper_avoid_cards);
+        boolean wallpaperQualityFirst = res.getBoolean(R.bool.wallpaper_quality_first);
         int fetchLimit = res.getInteger(R.integer.wallpaper_fetch_limit);
         String allowHosts = res.getString(R.string.wallpaper_allow_hosts).trim();
         String excludeHosts = res.getString(R.string.wallpaper_exclude_hosts).trim();
@@ -826,6 +831,8 @@ final class Config {
             fetchKeywords = joinTerms(json.opt("wallpaper_fetch_keywords"), fetchKeywords);
             minLongEdge = integer(json, "wallpaper_min_long_edge", minLongEdge, 320, 3840);
             minShortEdge = integer(json, "wallpaper_min_short_edge", minShortEdge, 240, 2160);
+            wallpaperAvoidCards = bool(json, "wallpaper_avoid_cards", wallpaperAvoidCards);
+            wallpaperQualityFirst = bool(json, "wallpaper_quality_first", wallpaperQualityFirst);
             weatherPalette = json.optJSONObject("weather_palette");
         }
         SharedPreferences choices = ctx.getSharedPreferences(SETTINGS_NAME, Context.MODE_PRIVATE);
@@ -836,6 +843,10 @@ final class Config {
         }
         if (choices.contains(WALLPAPER_FILTER_KEY))
             wallpaperFilterEnabled = choices.getBoolean(WALLPAPER_FILTER_KEY, wallpaperFilterEnabled);
+        if (choices.contains(WALLPAPER_AVOID_CARDS_KEY))
+            wallpaperAvoidCards = choices.getBoolean(WALLPAPER_AVOID_CARDS_KEY, wallpaperAvoidCards);
+        if (choices.contains(WALLPAPER_QUALITY_KEY))
+            wallpaperQualityFirst = choices.getBoolean(WALLPAPER_QUALITY_KEY, wallpaperQualityFirst);
         if (choices.contains(WEATHER_THEME_LINK_KEY))
             weatherThemeLink = choices.getBoolean(WEATHER_THEME_LINK_KEY, weatherThemeLink);
         if (choices.contains(WEATHER_EFFECTS_KEY))
@@ -872,7 +883,7 @@ final class Config {
         WallpaperFilter.Rules wallpaperFilter = new WallpaperFilter.Rules(fetchLimit,
                 WallpaperFilter.terms(allowHosts), WallpaperFilter.terms(excludeHosts),
                 WallpaperFilter.terms(fetchKeywords), minLongEdge, minShortEdge, null,
-                wallpaperFilterEnabled);
+                wallpaperFilterEnabled, wallpaperQualityFirst, wallpaperAvoidCards);
         // A top-bar app is moved there, not copied: it leaves the grid.
         for (String pkg : topBarApps) if (!hidden.contains(pkg)) hidden.add(pkg);
         // A theme push or reset invalidates choices made on the TV. On first use, remember the
@@ -1076,6 +1087,7 @@ final class Config {
                     .remove(DOCK_SHOW_NAMES_KEY).remove(WEATHER_THEME_LINK_KEY)
                     .remove(WEATHER_EFFECTS_KEY).remove(WEATHER_WALLPAPER_LINK_KEY)
                     .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY)
+                    .remove(WALLPAPER_AVOID_CARDS_KEY).remove(WALLPAPER_QUALITY_KEY)
                     .remove(MAGIC_WALLPAPER_KEY).remove(MAGIC_INTENSITY_KEY).remove(FAMILY_ALBUM_KEY)
                     .remove(FLIP_CLOCK_KEY).remove(CLOCK_SPECTRUM_KEY);
             editor.putString(THEME_SIGNATURE_KEY, signature).commit();
@@ -1085,6 +1097,7 @@ final class Config {
                     .remove(CLOCK_FORMAT_KEY).remove(DOCK_SHOW_NAMES_KEY).remove(WEATHER_THEME_LINK_KEY)
                     .remove(WEATHER_EFFECTS_KEY).remove(WEATHER_WALLPAPER_LINK_KEY)
                     .remove(WALLPAPER_FILTER_KEY).remove(WALLPAPER_FETCH_LIMIT_KEY)
+                    .remove(WALLPAPER_AVOID_CARDS_KEY).remove(WALLPAPER_QUALITY_KEY)
                     .putString(THEME_SIGNATURE_KEY, signature).commit();
         }
     }

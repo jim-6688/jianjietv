@@ -141,6 +141,16 @@
                             android:text="@string/wallpaper_filter_label" />
 
                         <TextView
+                            android:id="@+id/wallpaperAvoidCardsChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/wallpaper_avoid_cards_label" />
+
+                        <TextView
+                            android:id="@+id/wallpaperQualityChoice"
+                            style="@style/SettingsRow"
+                            android:text="@string/wallpaper_quality_first_label" />
+
+                        <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"

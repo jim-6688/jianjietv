@@ -133,6 +133,15 @@
         android:visibility="gone"
         android:importantForAccessibility="no" />
 
+    <!-- 4.8 card-zone scrim: soft bottom gradient so the grid and dock stay readable over any wallpaper. -->
+    <View
+        android:id="@+id/cardZoneScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@drawable/card_zone_scrim"
+        android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <!-- Top shelf: the focused dock app's name, positioned above the dock in code. -->
     <LinearLayout
         android:id="@+id/hero"

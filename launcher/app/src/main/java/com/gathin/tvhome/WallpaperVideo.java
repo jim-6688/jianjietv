@@ -32,11 +32,13 @@ import java.util.concurrent.Executors;
  * same "online video directory" idea copies over cleanly.
  *
  * <p>Only the manifest is bundled; the videos themselves are always fetched over the network, exactly
- * like Aerial. A remote manifest is cached after a successful fetch so a later launch has something to
- * show before the network returns.</p>
+ * like Aerial. The built-in "aerial" manifest now prefers Apple's verified 4K SDR HEVC clips
+ * ({@code assets/aerials_4k.json}) and falls back to the 2K AVC list ({@code assets/aerials.json}).
+ * A remote manifest is cached after a successful fetch so a later launch has something to show before
+ * the network returns.</p>
  */
 final class WallpaperVideo {
-    /** Built-in manifest name: the bundled Apple Aerial list. */
+    /** Built-in manifest name: 4K Apple Aerial list, with the 2K list as fallback. */
     static final String MANIFEST_AERIAL = "aerial";
     private static final String TAG = "TvHome.WallpaperVideo";
     private static final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -54,16 +56,15 @@ final class WallpaperVideo {
     }
 
     static List<String> urls(Context ctx, String manifest, WallpaperFilter.Rules rules) {
-        List<String> raw;
         if (manifest == null || manifest.isEmpty() || MANIFEST_AERIAL.equals(manifest)) {
-            raw = fromAssets(ctx, "aerials.json");
-        } else if (isRemote(manifest)) {
+            List<String> uhd = WallpaperFilter.videos(fromAssets(ctx, "aerials_4k.json"), rules);
+            return uhd.isEmpty() ? WallpaperFilter.videos(fromAssets(ctx, "aerials.json"), rules) : uhd;
+        }
+        if (isRemote(manifest)) {
             List<String> cached = cache.get(manifest);
             return cached != null ? cached : diskUrls(ctx, manifest);
-        } else {
-            raw = fromAssets(ctx, manifest);
         }
-        return WallpaperFilter.videos(raw, rules);
+        return WallpaperFilter.videos(fromAssets(ctx, manifest), rules);
     }
 
     /** Fetch a remote manifest (a JSON {"videos":[{"url":...}]}) off the UI thread, then call back on the UI thread. */

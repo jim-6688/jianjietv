@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 4.8 卡片区避让：静态构图筛选之外的柔和托底，中部应用网格与底部 dock 背后轻微压暗，
+     顶栏时钟与天气卡区域保持透明；动态视频壁纸无法逐帧筛图时也能保证卡片可读。 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:startColor="#00000000"
+        android:centerY="0.55"
+        android:centerColor="#2E000000"
+        android:endColor="#69000000" />
+</shape>

@@ -1,7 +1,7 @@
 {
-  "version_name": "4.7",
-  "version_code": 28,
-  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.7-release.apk",
-  "sha256": "6231eaca9bd4f8c07d2c3ac0a16ee8cbd7240c09751af8dc8a24f89b2a367dfc",
-  "notes": "在线静态壁纸源由 360 换为 Bing 每日壁纸归档（Apple 静态源保留），沿用统一获取筛选与缓存兜底"
+  "version_name": "4.8",
+  "version_code": 29,
+  "apk_url": "https://raw.githubusercontent.com/jim-6688/jianjietv/main/releases/tvhome-4.8-release.apk",
+  "sha256": "cf49203213ce4bf007afe36f97fd5713a90b006647c48d3ca448f81256b8bca9",
+  "notes": "壁纸获取策略：优先 4K/2K/HEVC 高品质动态与高清静态源，构图评分避开应用卡片区域并加底部柔和遮罩"
 }

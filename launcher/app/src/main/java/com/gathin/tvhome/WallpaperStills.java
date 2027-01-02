@@ -10,7 +10,6 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -131,26 +130,22 @@ final class WallpaperStills {
             }
             WallpaperFilter.persist(d, known);
         }
-        int added = 0;
+        // 获取策略：优先高品质，避开应用卡片区域的杂乱画面；_DOWNLOAD 失败不记入账本便于下轮重试。
+        List<WallpaperAcquirePolicy.Pick> picks =
+                WallpaperAcquirePolicy.pick(allowed, rules, known, null, true);
         int index = 0;
-        for (WallpaperFilter.Entry e : allowed) {
-            if (added >= rules.limit) break;
-            String url = e.url;
-            String key = WallpaperFilter.key(url);
-            if (known.contains(key)) continue;
+        for (WallpaperAcquirePolicy.Pick p : picks) {
             File dest = new File(d, String.format("apple_%05d.jpg", index++));
             while (dest.exists() && dest.length() > 0) {
                 dest = new File(d, String.format("apple_%05d.jpg", index++));
             }
-            if (!download(url, dest, rules)) continue;
-            // 成功了才记入账本：临时断网时下一轮还能重试同一条。
-            WallpaperFilter.remember(d, url);
-            known.add(key);
-            added++;
+            if (!WallpaperAcquirePolicy.writeImage(p.bytes, dest)) continue;
+            WallpaperFilter.remember(d, p.url);
+            known.add(WallpaperFilter.key(p.url));
         }
         prefs.edit().putLong(stampKey, System.currentTimeMillis()).apply();
         trim(d);
-        Log.i(TAG, "stills filter: " + added + " new / " + allowed.size() + " allowed / "
+        Log.i(TAG, "stills filter: " + picks.size() + " new / " + allowed.size() + " allowed / "
                 + entries.size() + " candidates, limit " + rules.limit + ", on disk "
                 + WallpaperRotation.images(d).size());
     }
@@ -225,47 +220,4 @@ final class WallpaperStills {
         return list;
     }
 
-    private static boolean download(String url, File dest, WallpaperFilter.Rules rules) {
-        HttpURLConnection conn = null;
-        try {
-            String https = url.replaceFirst("^http://", "https://");
-            URL u = new URL(https);
-            conn = (HttpURLConnection) u.openConnection();
-            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-            conn.setConnectTimeout(15_000);
-            conn.setReadTimeout(30_000);
-            conn.setInstanceFollowRedirects(true);
-            if (conn.getResponseCode() != HttpURLConnection.HTTP_OK) return false;
-            byte[] bytes = readAll(conn.getInputStream());
-            // Reject non-images, tiny/portrait pictures and oversized files before touching disk.
-            if (!WallpaperFilter.imageAccepted(bytes, rules)) {
-                Log.i(TAG, "filtered out " + url + " (" + bytes.length + " bytes)");
-                return false;
-            }
-            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(bytes);
-            }
-            if (!tmp.renameTo(dest)) {
-                tmp.delete();
-                return false;
-            }
-            return true;
-        } catch (Exception e) {
-            File tmp = new File(dest.getParentFile(), dest.getName() + ".part");
-            tmp.delete();
-            Log.w(TAG, "Apple still download failed " + url + ": " + e.getMessage());
-            return false;
-        } finally {
-            if (conn != null) conn.disconnect();
-        }
-    }
-
-    private static byte[] readAll(InputStream in) throws java.io.IOException {
-        ByteArrayOutputStream bos = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
-        return bos.toByteArray();
-    }
 }

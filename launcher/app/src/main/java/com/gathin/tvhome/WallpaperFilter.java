@@ -48,14 +48,26 @@ final class WallpaperFilter {
         final int minShortEdge;
         final String weatherKeyword;
         final boolean enabled;
+        /** Prefer 4K/2K/HEVC entries and high-resolution images over low-quality ones. */
+        final boolean highQualityFirst;
+        /** Skip bright/busy pictures whose subject lands on the app grid or bottom dock. */
+        final boolean avoidCardZone;
 
         Rules(int limit, List<String> allowHosts, List<String> excludeHosts, List<String> keywords,
               int minLongEdge, int minShortEdge, String weatherKeyword) {
-            this(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge, weatherKeyword, true);
+            this(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge, weatherKeyword,
+                    true, true, true);
         }
 
         Rules(int limit, List<String> allowHosts, List<String> excludeHosts, List<String> keywords,
               int minLongEdge, int minShortEdge, String weatherKeyword, boolean enabled) {
+            this(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge, weatherKeyword,
+                    enabled, true, true);
+        }
+
+        Rules(int limit, List<String> allowHosts, List<String> excludeHosts, List<String> keywords,
+              int minLongEdge, int minShortEdge, String weatherKeyword, boolean enabled,
+              boolean highQualityFirst, boolean avoidCardZone) {
             this.limit = Math.max(1, Math.min(20, limit));
             this.allowHosts = allowHosts;
             this.excludeHosts = excludeHosts;
@@ -64,6 +76,8 @@ final class WallpaperFilter {
             this.minShortEdge = minShortEdge;
             this.weatherKeyword = weatherKeyword;
             this.enabled = enabled;
+            this.highQualityFirst = highQualityFirst;
+            this.avoidCardZone = avoidCardZone;
         }
 
         static Rules defaults() {
@@ -73,7 +87,7 @@ final class WallpaperFilter {
 
         Rules withWeatherKeyword(String keyword) {
             return new Rules(limit, allowHosts, excludeHosts, keywords, minLongEdge, minShortEdge,
-                    keyword, enabled);
+                    keyword, enabled, highQualityFirst, avoidCardZone);
         }
 
         /**
@@ -87,7 +101,7 @@ final class WallpaperFilter {
             List<String> allow = new ArrayList<>();
             allow.add(host);
             return new Rules(limit, allow, excludeHosts, keywords, minLongEdge, minShortEdge,
-                    weatherKeyword, enabled);
+                    weatherKeyword, enabled, highQualityFirst, avoidCardZone);
         }
 
         boolean hostAllowed(String host) {
@@ -183,7 +197,7 @@ final class WallpaperFilter {
                     rules.weatherKeyword.toLowerCase(Locale.ROOT).split("\\|"))) continue;
             out.add(new Entry(url, e.meta));
         }
-        return out;
+        return WallpaperAcquirePolicy.sortEntries(out, rules, still);
     }
 
     /** With weather category as a preference: fall back to the general filter when nothing is tagged. */
